@@ -56,6 +56,12 @@
 
 **الأذونات (الحد الأدنى):** `sidePanel` (اللوحة الجانبية)، `tabs` (معرفة التبويب النشط)، `scripting` (حقن سكربت المحتوى في التبويب النشط عند الحاجة)، `storage` (حفظ الإعدادات محلياً)، `host_permissions` لصفحات http/https (حتى يعمل سكربت المحتوى على الصفحات التي تزورها).
 
+## لوحة التحكم في المتصفح — مفتاح آلي / يدوي
+
+زر «🌐 التحكم في المتصفح» أعلى الصفحة يفتح لوحة جانبية منزلقة (نفس نمط لوحة متصفح Muse) فيها مفتاح «وضع التحكم» بين **تحكم آلي** و**تحكم يدوي**، محفوظ في `localStorage` تحت `flash_controlMode` والافتراضي يدوي. في الوضع اليدوي يسألك Flash (نافذة تأكيد) قبل تنفيذ كل خطوة من خطة الوكيل وقبل كتابة أي ملف — حتى لو كان زر «اسأل قبل التعديلات» مطفأ — والزر نفسه يبقى متزامناً مع الوضع (يدوي ← مفعّل، آلي ← مطفأ، وتغييره يدوياً يبدّل الوضع). في الوضع الآلي تنفذ الخطوات والملفات دون سؤال. اللوحة نفسها توضح بصراحة أن الصفحة الثابتة لا تستطيع النقر داخل متصفحك، وأن التحكم الحقيقي يحتاج إضافة كروم، مع رابط مجلد `extension/` وخطوات التثبيت الثلاث.
+
+في الإضافة، المفتاح نفسه أعلى لوحة «التحكم في المتصفح»، محفوظ في `chrome.storage.local` تحت `flash_controlMode` والافتراضي يدوي. يدوي: كل فعل يعمل فوراً بضغطة زر (مع التأكيد الإضافي إن كان مفعّلاً). آلي: الأزرار تضيف الأفعال إلى قائمة ظاهرة، وزر «▶ تنفيذ الكل» ينفذها بالترتيب مع فاصل قصير، وزر «⏹ إيقاف» يوقف التنفيذ.
+
 ## Flash مستقل عن Muse ⚡
 
 **Flash يعمل مستقلاً تماماً عن Muse.** إذا نفد التوكن هنا في Muse أو توقف Muse، لا يتوقف Flash — لأن النسخة المنشورة على Vercel لا تستخدم توكن Muse أبداً ولا تتصل بـ Muse أصلاً.
@@ -180,6 +186,12 @@ A static Vercel page **cannot** control the browser (open YouTube, click buttons
 **What it cannot do:** it does not work without Chrome open, it does not control any cloud browser, it cannot silently pick local files, and it never clicks or types without you pressing the button yourself.
 
 **Permissions (minimal):** `sidePanel` (the side panel UI), `tabs` (find the active tab), `scripting` (inject the content script into the active tab when needed), `storage` (save settings locally), `host_permissions` for http/https pages (so the content script can run on pages you visit).
+
+## Browser Control panel — Auto / Manual switch
+
+The "🌐 Browser Control" button at the top of the page opens a slide-in side panel (the same pattern as Muse's browser panel) with a "Control mode" switch between **Auto control** and **Manual control**, saved in `localStorage` under `flash_controlMode` (default: manual). In Manual mode Flash asks (confirm dialog) before executing each agent-plan step and before writing any file — even if the "Ask before edits" checkbox is off — and that checkbox stays in sync with the mode (manual → on, auto → off, and flipping it by hand switches the mode). In Auto mode steps and file writes run through without asking. The panel itself states plainly that the static page cannot click inside your browser, and that real browser control needs the Chrome extension, with a link to the `extension/` folder and the three install steps.
+
+In the extension, the same switch sits at the top of the Browser Control panel, saved in `chrome.storage.local` under `flash_controlMode` (default: manual). Manual: every action runs immediately when you click its button (with the extra confirmation if enabled). Auto: the buttons add actions to a visible queue, "▶ Run all" executes them in order with a short delay between them, and "⏹ Stop" halts execution.
 
 ## Flash is independent of Muse ⚡
 

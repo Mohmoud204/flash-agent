@@ -116,6 +116,18 @@ footer{color:var(--muted);text-align:center;padding:20px;font-size:13px;border-t
 .plus-menu.open{display:flex}
 .plus-menu button{margin:2px;text-align:start;background:transparent;border:0}
 #fileEditor{min-height:260px}
+/* Browser Control side panel (Muse pattern: button opens a slide-in panel) */
+#controlPanelBackdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:55;display:none}
+body.control-panel-open #controlPanelBackdrop{display:block}
+#browserControlPanel{position:fixed;top:0;bottom:0;inset-inline-start:0;width:380px;max-width:94vw;z-index:60;background:var(--panel);border-inline-end:1px solid var(--border);box-shadow:0 0 40px rgba(0,0,0,.6);margin-inline-start:-400px;transition:margin-inline-start .25s ease;display:flex;flex-direction:column}
+body.control-panel-open #browserControlPanel{margin-inline-start:0}
+.control-panel-head{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--border)}
+.control-panel-head h3{margin:0;flex:1}
+.control-panel-body{padding:14px 16px;overflow-y:auto}
+.control-panel-body h3{margin:16px 0 6px}
+.mode-switch{display:flex;border:1px solid var(--border);border-radius:12px;overflow:hidden;margin:8px 0}
+.mode-switch button{flex:1;margin:0;border:0;border-radius:0;background:transparent;padding:10px 6px;font-size:14px}
+.mode-switch button.active{background:var(--accent);color:#fff}
 @media (max-width:900px){
   #sidebar{position:fixed;inset-inline-start:0;top:0;bottom:0;z-index:50;box-shadow:0 0 40px rgba(0,0,0,.6);margin-inline-start:-280px}
   body.sidebar-open #sidebar{margin-inline-start:0}
@@ -158,6 +170,7 @@ footer{color:var(--muted);text-align:center;padding:20px;font-size:13px;border-t
     <button id="sidebarToggle" type="button" class="icon-btn" title="☰">☰</button>
     <span class="top-title">⚡ Flash</span>
     <span class="spacer"></span>
+    <button id="browserControlBtn" type="button" class="icon-btn" data-i18n="browserControl" title="🌐">🌐 التحكم في المتصفح</button>
     <button id="langToggle" type="button">English 🇬🇧</button>
   </div>
   <main id="mainArea">
@@ -418,6 +431,26 @@ footer{color:var(--muted);text-align:center;padding:20px;font-size:13px;border-t
   </main>
 </div>
 </div>
+<div id="controlPanelBackdrop"></div>
+<aside id="browserControlPanel" aria-label="Browser control">
+  <div class="control-panel-head">
+    <h3 data-i18n="browserControl">🌐 التحكم في المتصفح</h3>
+    <button id="closeControlPanel" type="button" class="icon-btn" title="✕">✕</button>
+  </div>
+  <div class="control-panel-body">
+    <label data-i18n="controlModeLabel">وضع التحكم</label>
+    <div class="mode-switch" id="controlModeSwitch">
+      <button type="button" id="controlModeAuto" data-mode="auto">⚡ <span data-i18n="modeAuto">تحكم آلي</span></button>
+      <button type="button" id="controlModeManual" data-mode="manual" class="active">✋ <span data-i18n="modeManual">تحكم يدوي</span></button>
+    </div>
+    <p class="small" id="controlModeDesc">—</p>
+    <h3>التحكم في المتصفح الحقيقي</h3>
+    <p class="small">هذه الصفحة الثابتة لا تستطيع النقر داخل متصفحك — لا يمكنها فتح يوتيوب أو الضغط على الأزرار نيابة عنك. التحكم الحقيقي في المتصفح يحتاج إضافة كروم Flash:</p>
+    <p><a href="https://github.com/Mohmoud204/flash-agent/tree/main/extension" target="_blank" rel="noopener">⬇️ إضافة كروم Flash — مجلد extension على GitHub ↗</a></p>
+    <p class="small">التثبيت في 3 خطوات: افتح <span dir="ltr">chrome://extensions</span> ← فعّل Developer mode ← اضغط Load unpacked واختر مجلد <span dir="ltr">extension/</span>. بعدها افتح اللوحة الجانبية من أيقونة Flash وستجد نفس مفتاح التحكم الآلي/اليدوي هناك.</p>
+    <p class="small">This static page cannot click inside your browser. Real browser control (YouTube, clicks, typing) needs the Flash Chrome extension — link above.</p>
+  </div>
+</aside>
 <footer>Flash v3 — تطبيق ثابت (Static) بلا خادم. بياناتك تبقى في متصفحك. المفتاح لا يخرج من جهازك إلا إلى مزود النموذج الذي اخترته عند إرسال رسالة.</footer>
 <script>
 "use strict";
@@ -429,8 +462,8 @@ function uid(){ return "id" + Date.now().toString(36) + Math.random().toString(3
 
 // ---------- Language ----------
 var I18N = {
-  ar: { subtitle:"وكيل ذكاء اصطناعي واحد لكل شيء: محادثة، بحث، صور، خطط فيديو، إكسل، ومهام — من الألف إلى الياء.", settings:"⚙️ إعدادات النموذج (LLM)", chat:"💬 المحادثات", memory:"🧠 الذاكرة", gallery:"🖼️ معرض الصور المولّدة", excel:"📊 إكسل / جداول", tasks:"✅ المهام والأتمتة", integrations:"🔌 التكاملات", send:"إرسال ➤", save:"💾 حفظ الإعدادات", newChat:"＋ محادثة جديدة", deleteChat:"حذف هذه المحادثة", add:"إضافة", exportCsv:"⬇️ تصدير CSV", sample:"تحميل جدول تجريبي", addTask:"＋ إضافة مهمة", heroGreeting:"لقد وصلت إلى المكان الصحيح تماماً!", askBeforeEdits:"اسأل قبل التعديلات", askNote:"ينطبق على الملفات المحلية في متصفحك فقط (localStorage) — وليس على أي خادم.", filesNav:"💻 مساحة الكود", agentNav:"🧭 خطة وكيل", modelsNav:"🧠 النماذج والإعدادات" },
-  en: { subtitle:"One AI agent for everything: chat, web search, images, video plans, Excel, and tasks — from A to Z.", settings:"⚙️ LLM Settings", chat:"💬 Chats", memory:"🧠 Memory", gallery:"🖼️ Generated Images Gallery", excel:"📊 Excel / Sheets", tasks:"✅ Tasks & Automation", integrations:"🔌 Integrations", send:"Send ➤", save:"💾 Save Settings", newChat:"＋ New Chat", deleteChat:"Delete This Chat", add:"Add", exportCsv:"⬇️ Export CSV", sample:"Load Sample Table", addTask:"＋ Add Task", heroGreeting:"You've come to the absolutely right place!", askBeforeEdits:"Ask before edits", askNote:"Applies only to local files in your browser (localStorage) — not to any server.", filesNav:"💻 Code Workspace", agentNav:"🧭 Agent Plan", modelsNav:"🧠 Models & Settings" }
+  ar: { subtitle:"وكيل ذكاء اصطناعي واحد لكل شيء: محادثة، بحث، صور، خطط فيديو، إكسل، ومهام — من الألف إلى الياء.", settings:"⚙️ إعدادات النموذج (LLM)", chat:"💬 المحادثات", memory:"🧠 الذاكرة", gallery:"🖼️ معرض الصور المولّدة", excel:"📊 إكسل / جداول", tasks:"✅ المهام والأتمتة", integrations:"🔌 التكاملات", send:"إرسال ➤", save:"💾 حفظ الإعدادات", newChat:"＋ محادثة جديدة", deleteChat:"حذف هذه المحادثة", add:"إضافة", exportCsv:"⬇️ تصدير CSV", sample:"تحميل جدول تجريبي", addTask:"＋ إضافة مهمة", heroGreeting:"لقد وصلت إلى المكان الصحيح تماماً!", askBeforeEdits:"اسأل قبل التعديلات", askNote:"ينطبق على الملفات المحلية في متصفحك فقط (localStorage) — وليس على أي خادم.", filesNav:"💻 مساحة الكود", agentNav:"🧭 خطة وكيل", modelsNav:"🧠 النماذج والإعدادات", browserControl:"🌐 التحكم في المتصفح", controlModeLabel:"وضع التحكم", modeAuto:"تحكم آلي", modeManual:"تحكم يدوي" },
+  en: { subtitle:"One AI agent for everything: chat, web search, images, video plans, Excel, and tasks — from A to Z.", settings:"⚙️ LLM Settings", chat:"💬 Chats", memory:"🧠 Memory", gallery:"🖼️ Generated Images Gallery", excel:"📊 Excel / Sheets", tasks:"✅ Tasks & Automation", integrations:"🔌 Integrations", send:"Send ➤", save:"💾 Save Settings", newChat:"＋ New Chat", deleteChat:"Delete This Chat", add:"Add", exportCsv:"⬇️ Export CSV", sample:"Load Sample Table", addTask:"＋ Add Task", heroGreeting:"You've come to the absolutely right place!", askBeforeEdits:"Ask before edits", askNote:"Applies only to local files in your browser (localStorage) — not to any server.", filesNav:"💻 Code Workspace", agentNav:"🧭 Agent Plan", modelsNav:"🧠 Models & Settings", browserControl:"🌐 Browser Control", controlModeLabel:"Control mode", modeAuto:"Auto control", modeManual:"Manual control" }
 };
 var CHIPS = [
   { ar:"🎬 خطّط لفيديو جديد", en:"🎬 Plan a new video", mode:"video", promptAr:"خطّط لفيديو عن ", promptEn:"Plan a video about " },
@@ -467,6 +500,7 @@ function applyLang(){
   });
   try{ localStorage.setItem("omniAgent_lang", lang); }catch(e){}
   renderChips();
+  setControlMode(getControlMode(), true);
 }
 $("langToggle").addEventListener("click", function(){ lang = (lang === "ar" ? "en" : "ar"); applyLang(); });
 
@@ -509,9 +543,50 @@ $("plusNewFile").addEventListener("click", function(){
 // ---------- Ask before edits ----------
 function askBeforeEditsOn(){ var el = $("askBeforeEdits"); return el ? el.checked : true; }
 function confirmFileWrite(action){
-  if(!askBeforeEditsOn()) return true;
-  return confirm((lang === "ar" ? "Flash سيقوم بـ: " : "Flash will: ") + action + "\n" + (lang === "ar" ? "هل توافق؟ (يمكنك إيقاف هذا السؤال من زر «اسأل قبل التعديلات» في صندوق الكتابة.)" : "Allow? (You can turn this off with the “Ask before edits” switch in the composer.)"));
+  // Control mode is the master: manual always asks (even if the Ask checkbox is off); auto never asks.
+  if(getControlMode() === "auto") return true;
+  return confirm((lang === "ar" ? "Flash سيقوم بـ: " : "Flash will: ") + action + "\n" + (lang === "ar" ? "هل توافق؟ (وضع التحكم يدوي — بدّله إلى «تحكم آلي» من لوحة «التحكم في المتصفح» لتخطّي السؤال.)" : "Allow? (Control mode is manual — switch to “Auto control” in the Browser Control panel to skip this.)"));
 }
+
+// ---------- Control mode (Auto / Manual) — master over confirmations ----------
+// Manual (default): Flash asks (confirm) before every agent-plan step AND every
+// file write, even if the Ask-before-edits checkbox is off.
+// Auto: agent-plan steps and file writes run through without asking.
+var CONTROL_MODE_KEY = "flash_controlMode";
+function getControlMode(){
+  try{ var m = localStorage.getItem(CONTROL_MODE_KEY); return (m === "auto" || m === "manual") ? m : "manual"; }catch(e){ return "manual"; }
+}
+function controlModeDescText(mode){
+  if(mode === "auto") return lang==="ar"
+    ? "⚡ تحكم آلي: خطة الوكيل تنفذ خطواتها واحدة تلو الأخرى دون سؤال، والملفات تُكتب مباشرة دون تأكيد."
+    : "⚡ Auto: the agent plan runs its steps one after another without asking, and files are written directly without confirmation.";
+  return lang==="ar"
+    ? "✋ تحكم يدوي: Flash يسألك (نافذة تأكيد) قبل تنفيذ كل خطوة من خطة الوكيل وقبل كتابة أي ملف — حتى لو كان زر «اسأل قبل التعديلات» مطفأ."
+    : "✋ Manual: Flash asks (confirm dialog) before executing each agent-plan step and before writing any file — even if the “Ask before edits” checkbox is off.";
+}
+function setControlMode(mode, skipSave){
+  if(mode !== "auto" && mode !== "manual") mode = "manual";
+  if(!skipSave){ try{ localStorage.setItem(CONTROL_MODE_KEY, mode); }catch(e){} }
+  var autoBtn = $("controlModeAuto"), manBtn = $("controlModeManual");
+  if(autoBtn) autoBtn.classList.toggle("active", mode === "auto");
+  if(manBtn) manBtn.classList.toggle("active", mode === "manual");
+  var desc = $("controlModeDesc"); if(desc) desc.textContent = controlModeDescText(mode);
+  // Keep the Ask-before-edits checkbox in sync (manual -> on, auto -> off).
+  var ask = $("askBeforeEdits");
+  if(ask){
+    ask.checked = (mode === "manual");
+    try{ localStorage.setItem("flash_askBeforeEdits", ask.checked ? "true" : "false"); }catch(e){}
+  }
+  return mode;
+}
+function openControlPanel(){ document.body.classList.add("control-panel-open"); }
+function closeControlPanel(){ document.body.classList.remove("control-panel-open"); }
+$("browserControlBtn").addEventListener("click", openControlPanel);
+$("closeControlPanel").addEventListener("click", closeControlPanel);
+$("controlPanelBackdrop").addEventListener("click", closeControlPanel);
+$("controlModeAuto").addEventListener("click", function(){ setControlMode("auto"); });
+$("controlModeManual").addEventListener("click", function(){ setControlMode("manual"); });
+document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeControlPanel(); });
 
 // ---------- Settings ----------
 function getSettings(){ return { baseUrl: ($("baseUrl").value||"").trim(), model: ($("model").value||"auto").trim(), apiKey: ($("apiKey").value||"").trim(), combo: ($("modelCombo") ? $("modelCombo").value : "auto") }; }
@@ -1024,6 +1099,14 @@ async function runAgentPlan(goal){
   for(var i = 0; i < steps.length; i++){
     var stepText = (i + 1) + ". " + steps[i];
     if(list){ var li = document.createElement("li"); li.textContent = stepText; list.appendChild(li); }
+    if(getControlMode() === "manual"){
+      var okStep = confirm((lang==="ar" ? "Flash سينفّذ الخطوة " : "Flash will execute step ") + (i + 1) + (lang==="ar" ? " من خطة الوكيل:\n" : " of the agent plan:\n") + steps[i] + "\n" + (lang==="ar" ? "هل توافق؟ (وضع التحكم يدوي — بدّله إلى «تحكم آلي» من لوحة «التحكم في المتصفح» لتخطّي السؤال.)" : "Allow? (Control mode is manual — switch to “Auto control” in the Browser Control panel to skip this.)"));
+      if(!okStep){
+        out.push("⏸️ " + stepText + (lang==="ar" ? " — تخطّاها المستخدم (وضع يدوي)." : " — skipped by user (manual mode)."));
+        logStep((lang==="ar" ? "وكيل — تخطّى المستخدم الخطوة " : "Agent — user skipped step ") + (i + 1) + ": " + steps[i]);
+        continue;
+      }
+    }
     var result;
     if(usedLLM){
       try{ result = await callLLM((lang==="ar" ? "نفّذ هذه الخطوة باختصار في سطرين للهدف: " : "Execute this step briefly in two lines for the goal: ") + goal + " — " + steps[i], []); }
@@ -1055,12 +1138,12 @@ $("runAgentBtn").addEventListener("click", async function(){
 
 // ---------- Init ----------
 (function initAskToggle(){
-  var saved = null;
-  try{ saved = localStorage.getItem("flash_askBeforeEdits"); }catch(e){}
+  // The control mode is the master: it sets the checkbox (manual -> on, auto -> off).
+  // Changing the checkbox by hand updates the mode the same way.
+  setControlMode(getControlMode(), true);
   var el = $("askBeforeEdits");
   if(el){
-    el.checked = (saved === null ? true : saved === "true");
-    el.addEventListener("change", function(){ try{ localStorage.setItem("flash_askBeforeEdits", el.checked ? "true" : "false"); }catch(e){} });
+    el.addEventListener("change", function(){ setControlMode(el.checked ? "manual" : "auto"); });
   }
 })();
 applyLang();
