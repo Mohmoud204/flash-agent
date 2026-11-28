@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flash — side panel</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#0f0f0f;--panel:#141414;--panel2:#1a1a1a;--input:#1f1f1f;--border:#262626;--text:#e6e6e6;--muted:#a3a3a3;--accent:#D97757;--accent-hover:#c96a4b;--accent-soft:rgba(217,119,87,.14)}
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;margin:0;background:var(--bg);color:var(--text);line-height:1.6;font-size:14px}
+a{color:#e8a58f}
+header{padding:14px 14px 8px;border-bottom:1px solid var(--border)}
+header h1{margin:0;font-size:20px}
+header h1 .mark{color:var(--accent)}
+header p{margin:4px 0 0;color:var(--muted);font-size:12px}
+main{padding:12px 14px 24px}
+section{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px}
+h2{margin:0 0 8px;font-size:15px}
+h3{margin:12px 0 4px;font-size:13px}
+label{display:block;margin:8px 0 3px;font-weight:700;font-size:12px}
+input,select,textarea{width:100%;padding:8px;border-radius:9px;border:1px solid var(--border);background:var(--input);color:var(--text);font-size:14px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+textarea{min-height:56px;resize:vertical}
+button{background:#262626;color:var(--text);border:1px solid var(--border);border-radius:9px;padding:8px 12px;font-size:13px;cursor:pointer;margin:3px 3px 3px 0}
+button:hover{background:#333}
+button.accent{background:var(--accent);border-color:var(--accent);color:#fff}
+button.accent:hover{background:var(--accent-hover)}
+button.danger{background:#7f1d1d;border-color:#991b1b;color:#fee2e2}
+.small{font-size:12px;color:var(--muted)}
+#extMessages{min-height:120px;max-height:300px;overflow:auto}
+.msg{margin:0 0 8px;padding:9px 11px;border-radius:10px;white-space:pre-wrap;word-break:break-word}
+.msg.user{background:#1f1f1f}
+.msg.assistant{background:transparent;border:1px solid var(--border)}
+.msg.system{background:#2a1f0d;border:1px dashed var(--accent)}
+#extLog{white-space:pre-wrap;word-break:break-word;background:var(--input);border:1px solid var(--border);border-radius:9px;padding:8px;min-height:44px;font-size:12px}
+.ask-toggle{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;font-weight:400;margin:4px 0}
+.ask-toggle input{width:auto}
+.row{display:flex;gap:8px}
+.row>*{flex:1;min-width:0}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="mark">⚡</span> Flash</h1>
+  <p>يتحكم في التبويبات المفتوحة في كروم الخاص بك أنت فقط — فعل واحد موافَق عليه في كل مرة. لا يعمل بدون كروم مفتوح، ولا يتحكم في متصفح سحابي.</p>
+</header>
+<main>
+  <section>
+    <h2>💬 محادثة</h2>
+    <div id="extMessages"></div>
+    <textarea id="extMsgInput" placeholder="اكتب رسالتك..."></textarea>
+    <button id="extSendBtn" type="button" class="accent">إرسال ➤</button>
+    <p class="small">بدون مفتاح: يعمل وضع تجريبي دون اتصال، أو استخدم Pollinations بدون مفتاح من الإعدادات.</p>
+  </section>
+
+  <section>
+    <h2>⚙️ إعدادات النموذج</h2>
+    <label for="extBaseUrl">Base URL</label>
+    <input id="extBaseUrl" type="text" dir="ltr" value="https://text.pollinations.ai/v1">
+    <label for="extModel">Model</label>
+    <input id="extModel" type="text" dir="ltr" value="openai-fast">
+    <label for="extApiKey">API Key</label>
+    <input id="extApiKey" type="password" dir="ltr" placeholder="يُحفظ في chrome.storage.local فقط" autocomplete="off">
+    <div>
+      <button id="extPresetOmniRoute" type="button">OmniRoute Local</button>
+      <button id="extPresetOpenRouter" type="button">OpenRouter</button>
+      <button id="extPresetGemini" type="button">Gemini مجاني</button>
+      <button id="extPresetPollinations" type="button">Pollinations — بدون مفتاح</button>
+      <button id="extSaveSettings" type="button">💾 حفظ</button>
+    </div>
+    <p id="extSettingsStatus" class="small">—</p>
+  </section>
+
+  <section>
+    <h2>🖱️ التحكم في المتصفح</h2>
+    <label class="ask-toggle"><input type="checkbox" id="extAskBeforeEdits" checked> <span>اسأل قبل التعديلات — تأكيد إضافي قبل كل فعل في المتصفح</span></label>
+    <p class="small">كل فعل يعمل فقط عندما تضغط زره أنت — لا يوجد نقر أو كتابة تلقائية في الخلفية. هذه الأفعال تعمل على التبويب النشط في كروم الخاص بك.</p>
+    <label for="extGoUrl">الذهاب إلى رابط</label>
+    <div class="row">
+      <input id="extGoUrl" type="text" dir="ltr" placeholder="https://www.youtube.com">
+      <button id="extGoBtn" type="button" style="flex:0 0 auto">اذهب</button>
+    </div>
+    <label for="extClickText">النقر على عنصر (بالنص الظاهر عليه)</label>
+    <div class="row">
+      <input id="extClickText" type="text" placeholder="مثال: Upload أو Sign in">
+      <button id="extClickBtn" type="button" style="flex:0 0 auto">انقر</button>
+    </div>
+    <label for="extTypeField">الكتابة في حقل (اسم الحقل أو placeholder أو css:…)</label>
+    <input id="extTypeField" type="text" dir="ltr" placeholder="مثال: Title أو css:#title">
+    <label for="extTypeText">النص</label>
+    <div class="row">
+      <input id="extTypeText" type="text" placeholder="النص المراد كتابته">
+      <button id="extTypeBtn" type="button" style="flex:0 0 auto">اكتب</button>
+    </div>
+    <div>
+      <button id="extScrollDownBtn" type="button">⬇️ تمرير للأسفل</button>
+      <button id="extScrollUpBtn" type="button">⬆️ تمرير للأعلى</button>
+      <button id="extReadBtn" type="button">📖 قراءة الصفحة</button>
+    </div>
+    <h3>🎬 YouTube</h3>
+    <button id="extYtUploadBtn" type="button" class="accent">فتح صفحة رفع YouTube Studio</button>
+    <p class="small">اختيار الملف يتم من نافذة اختيار الملفات في نظام التشغيل — أنت تختار الملف بنفسك، فالإضافة لا تستطيع اختيار ملفات محلية بصمت. بعد اختيار الملف، يستطيع Flash النقر على خطوات الرفع التالية، خطوة بخطوة، بموافقتك على كل نقرة.</p>
+    <h3>سجل آخر فعل</h3>
+    <div id="extLog">—</div>
+  </section>
+
+  <section>
+    <h2>⚠️ حدود صادقة</h2>
+    <p class="small">• يتحكم فقط في التبويبات المفتوحة في كروم الخاص بك، ولا يعمل إذا كان كروم مغلقاً، ولا يتحكم في أي متصفح سحابي.<br>• لا يوجد نقر أو كتابة بدون أن تضغط الزر بنفسك.<br>• لا يستطيع اختيار ملف من جهازك بصمت — اختيار الملفات يتم عبر نافذة النظام وبيدك أنت.<br>• لا يوجد توليد فيديو/صوت نهائي داخل المتصفح — خطط إنتاج + صور مشاهد فقط.</p>
+  </section>
+</main>
+<script src="sidepanel.js"></script>
+</body>
+</html>
