@@ -63,7 +63,7 @@ npx serve .
 
 ## الرفع إلى GitHub
 
-المستودع المقترح على حساب **Mohmoud99**: `flash-agent`.
+المستودع المقترح على حساب **Mohmoud204**: `flash-agent`.
 
 ```bash
 cd flash-agent
@@ -77,7 +77,7 @@ git push -u origin main
 إذا لم يكن `gh` مسجلاً دخوله، أنشئ المستودع يدوياً من https://github.com/new باسم `flash-agent` ثم:
 
 ```bash
-git remote add origin https://github.com/Mohmoud99/flash-agent.git
+git remote add origin https://github.com/Mohmoud204/flash-agent.git
 git branch -M main
 git push -u origin main
 ```
@@ -85,7 +85,7 @@ git push -u origin main
 ## النشر على Vercel
 
 1. افتح https://vercel.com/new
-2. اختر **Import** لمستودع `Mohmoud99/flash-agent`.
+2. اختر **Import** لمستودع `Mohmoud204/flash-agent`.
 3. لا أمر بناء (No build command) ولا مجلد إخراج خاص — الملف `vercel.json` يخدم `index.html` كصفحة ثابتة.
 4. **لا متغيرات بيئة مطلوبة** — مفتاح الـ API يُدخل داخل التطبيق نفسه في قسم الإعدادات ويُحفظ في متصفح المستخدم فقط.
 5. اضغط Deploy.
@@ -165,7 +165,7 @@ npx serve .
 
 ## Push to GitHub
 
-Suggested repo on the **Mohmoud99** account: `flash-agent`.
+Suggested repo on the **Mohmoud204** account: `flash-agent`.
 
 ```bash
 cd flash-agent
@@ -179,7 +179,7 @@ git push -u origin main
 If `gh` is not logged in, create the repo manually at https://github.com/new named `flash-agent`, then:
 
 ```bash
-git remote add origin https://github.com/Mohmoud99/flash-agent.git
+git remote add origin https://github.com/Mohmoud204/flash-agent.git
 git branch -M main
 git push -u origin main
 ```
@@ -187,7 +187,7 @@ git push -u origin main
 ## Deploy to Vercel
 
 1. Open https://vercel.com/new
-2. **Import** the `Mohmoud99/flash-agent` repo.
+2. **Import** the `Mohmoud204/flash-agent` repo.
 3. No build command and no special output directory — `vercel.json` serves `index.html` as a static page.
 4. **No environment variables needed** — the API key is entered inside the app (Settings) and stored in the user's browser only.
 5. Click Deploy.
