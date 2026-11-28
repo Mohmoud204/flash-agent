@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flash — وكيل ذكاء اصطناعي شامل</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;margin:0;background:#0f172a;color:#e2e8f0;line-height:1.7}
+a{color:#7dd3fc}
+header{background:#1e293b;padding:18px 20px;border-bottom:3px solid #38bdf8}
+header h1{margin:0;font-size:28px}
+header p{margin:6px 0 0;color:#cbd5e1}
+.notice{background:#fef9c3;color:#713f12;border-radius:10px;padding:12px 14px;margin:14px 20px 0;font-size:15px}
+.notice b{color:#854d0e}
+main{max-width:1100px;margin:0 auto;padding:16px 20px 40px}
+section{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:18px;margin-top:18px}
+h2{margin:0 0 10px;font-size:20px;color:#f8fafc}
+h3{margin:14px 0 6px;font-size:16px;color:#e2e8f0}
+label{display:block;margin:10px 0 4px;font-weight:700;font-size:14px}
+input,select,textarea{width:100%;padding:10px;border-radius:9px;border:1px solid #475569;background:#0f172a;color:#f1f5f9;font-size:15px}
+textarea{min-height:70px;resize:vertical}
+button{background:#0284c7;color:#fff;border:0;border-radius:9px;padding:10px 16px;font-size:15px;cursor:pointer;margin:4px 4px 4px 0}
+button:hover{background:#0369a1}
+button.secondary{background:#475569}
+button.danger{background:#b91c1c}
+button.ghost{background:transparent;border:1px solid #64748b}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.row>*{flex:1;min-width:220px}
+.modes{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.modes label{display:inline-flex;align-items:center;gap:6px;background:#0f172a;border:1px solid #475569;border-radius:999px;padding:7px 12px;cursor:pointer;font-weight:400;margin:0}
+.modes input{width:auto}
+#chatTabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#chatTabs button{margin:0}
+#chatTabs button.active{background:#0ea5e9}
+#messages{min-height:220px;max-height:460px;overflow:auto;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:14px}
+.msg{margin:0 0 12px;padding:10px 12px;border-radius:10px;white-space:pre-wrap;word-break:break-word}
+.msg.user{background:#0c4a6e;text-align:start}
+.msg.assistant{background:#334155}
+.msg.system{background:#451a03;border:1px dashed #f59e0b}
+.msg img{max-width:100%;border-radius:10px;margin-top:8px;display:block}
+.msg .meta{font-size:12px;color:#94a3b8;margin-bottom:4px}
+.badge{display:inline-block;background:#065f46;color:#d1fae5;border-radius:999px;padding:2px 10px;font-size:12px}
+.badge.off{background:#7f1d1d;color:#fee2e2}
+.indep-badge{display:inline-block;background:#f59e0b;color:#451a03;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.card{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:14px}
+.card h3{margin-top:0}
+.small{font-size:13px;color:#94a3b8}
+table{border-collapse:collapse;width:100%;background:#fff;color:#111}
+th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:start;min-width:80px}
+th{background:#e2e8f0}
+td[contenteditable]{background:#fffbeb}
+#excelTableWrap{overflow:auto;max-height:380px;margin-top:10px}
+#gallery{display:flex;gap:10px;flex-wrap:wrap}
+#gallery img{width:180px;height:180px;object-fit:cover;border-radius:10px;border:1px solid #475569}
+ul{padding-inline-start:20px}
+li{margin-bottom:6px}
+.task{border:1px solid #475569;border-radius:10px;padding:10px;margin:8px 0;background:#0f172a}
+.task.done{opacity:.65;text-decoration:line-through}
+footer{color:#94a3b8;text-align:center;padding:20px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div class="row" style="align-items:center">
+    <div>
+      <h1>⚡ Flash</h1>
+      <p data-i18n="subtitle">وكيل ذكاء اصطناعي واحد لكل شيء: محادثة، بحث، صور، خطط فيديو، إكسل، ومهام — من الألف إلى الياء.</p>
+    </div>
+    <div style="text-align:end;flex:0 0 auto">
+      <span class="indep-badge">مستقل عن Muse ⚡ يعمل بمفاتيحه الخاصة</span><br>
+      <button id="langToggle" type="button">English 🇬🇧</button>
+    </div>
+  </div>
+</header>
+
+<div class="notice">
+  <b data-i18n="noticeTitle">ماذا يستطيع هذا التطبيق — وماذا لا يستطيع؟</b>
+  <span data-i18n="noticeBody"> يستطيع: المحادثة عبر أي API متوافق مع OpenAI، البحث في الويب، توليد الصور، إعداد خطط فيديو كاملة من 12 مشهداً، تحرير جداول CSV/XLSX، وحفظ الذاكرة والمهام والمحادثات على جهازك. لا يستطيع: عرض فيديو نهائي أو صوت نهائي داخل المتصفح — لا يوجد محرك مونتاج أو توليد فيديو/صوت مدمج هنا. خطة الفيديو هي خطة إنتاج + صور مشاهد، وليست ملف فيديو جاهزاً.</span>
+</div>
+
+<main>
+<!-- SETTINGS -->
+<section id="settingsSection">
+  <h2 data-i18n="settings">⚙️ إعدادات النموذج (LLM)</h2>
+  <p class="small" data-i18n="settingsNote">المفتاح يُحفظ في متصفحك فقط (localStorage) ولا يُرسل لأي خادم خاص بنا — لأنه لا يوجد خادم أصلاً. بدون مفتاح، يعمل التطبيق في وضع تجريبي دون اتصال (Offline Demo) ويقول لك ذلك بوضوح.</p>
+  <div class="row">
+    <div>
+      <label for="baseUrl">Base URL</label>
+      <input id="baseUrl" type="text" value="http://localhost:20128/v1" dir="ltr" placeholder="https://openrouter.ai/api/v1">
+    </div>
+    <div>
+      <label for="model">Model</label>
+      <input id="model" type="text" value="auto" dir="ltr" placeholder="auto">
+    </div>
+  </div>
+  <div class="row">
+    <div>
+      <label for="modelCombo">Model Combo — مبدّل النماذج (مثل OmniRoute)</label>
+      <select id="modelCombo">
+        <option value="auto">auto — تبديل تلقائي</option>
+        <option value="auto/free-coding">auto/free-coding — مجاني للبرمجة</option>
+        <option value="auto/pro-coding">auto/pro-coding — احترافي للبرمجة</option>
+        <option value="auto/best-coding">auto/best-coding — أفضل نموذج برمجة متاح</option>
+      </select>
+    </div>
+    <div>
+      <label>النموذج الحالي + الاحتياطي</label>
+      <p id="comboStatus" class="small" style="margin:8px 0">—</p>
+    </div>
+  </div>
+  <p class="small">💡 <b>المسار المجاني:</b> شغّل OmniRoute على جهازك (<span dir="ltr">http://localhost:20128/v1</span>) ثم اختر preset «OmniRoute Local» — بدون مفتاح مدفوع. عند انتهاء كوتة نموذج، ينتقل OmniRoute تلقائياً للنموذج التالي في الـ Combo. بدون مفتاح أصلاً، يعمل Flash في وضع تجريبي دون اتصال.</p>
+  <label for="apiKey">API Key</label>
+  <input id="apiKey" type="password" dir="ltr" placeholder="sk-... — يُحفظ محلياً فقط" autocomplete="off">
+  <div style="margin-top:10px">
+    <button id="presetOmniRoute" type="button">OmniRoute Local</button>
+    <button id="presetOpenRouter" type="button">OpenRouter</button>
+    <button id="presetOmRouter" type="button">OM Router</button>
+    <button id="saveSettings" type="button" data-i18n="save">💾 حفظ الإعدادات</button>
+    <button id="clearKey" type="button" class="danger" data-i18n="clearKey">🗑️ مسح المفتاح</button>
+  </div>
+  <p id="settingsStatus" class="small">—</p>
+  <h3>⚡ الاستقلالية والسرعة</h3>
+  <p class="small"><b>Flash مستقل تماماً عن Muse:</b> النسخة المنشورة على Vercel تعمل بمفاتيح API الخاصة بك أنت، وليس بتوكن Muse أبداً. إذا نفد التوكن هنا في Muse أو توقف Muse، يبقى رابط Flash على Vercel يعمل ولا يتوقف — لأن Flash لا يتصل بـ Muse أصلاً، بل يتصل مباشرة بمزود النموذج الذي اخترته في الإعدادات. واسم Flash يعني السرعة: عند انتهاء كوتة نموذج مجاني ينتقل OmniRoute تلقائياً للنموذج التالي في الـ Combo (auto-fallback)، فلا تتوقف في منتصف المهمة، وبدون مفتاح أصلاً يعمل الوضع التجريبي دون اتصال فوراً بدل انتظار أي خادم.</p>
+  <p class="small"><b>ما الذي يعمل بدون أي مفتاح؟</b> خطة الوكيل (مخطط محلي)، خطة الفيديو، تصميم الصور عبر Pollinations، البحث في الويب، إكسل، المهام، الملفات والذاكرة والمحادثات. <b>الشيء الوحيد الذي يحتاج مفتاحاً هو محادثة الـ LLM نفسها</b> — وبدون مفتاح يعطيك Flash إجابة تجريبية محلية ويقول لك ذلك بوضوح بدل أن يتظاهر بأنها من نموذج.</p>
+  <p id="independenceStatus" class="small">—</p>
+  <button id="testConnectionBtn" type="button">🔌 اختبار الاتصال</button>
+  <p id="connectionTestResult" class="small">—</p>
+</section>
+
+<!-- CHAT -->
+<section id="chatSection">
+  <h2 data-i18n="chat">💬 المحادثات</h2>
+  <div id="chatTabs"></div>
+  <button id="newChatBtn" type="button" data-i18n="newChat">＋ محادثة جديدة</button>
+  <button id="deleteChatBtn" type="button" class="danger" data-i18n="deleteChat">حذف هذه المحادثة</button>
+  <h3 id="chatTitle">محادثة جديدة</h3>
+  <div id="messages" aria-live="polite"></div>
+  <div class="modes" id="modeBox">
+    <label><input type="radio" name="mode" id="modeChat" value="chat" checked> <span data-i18n="mChat">محادثة</span></label>
+    <label><input type="radio" name="mode" id="modeSearch" value="search"> <span data-i18n="mSearch">بحث ويب</span></label>
+    <label><input type="radio" name="mode" id="modeImage" value="image"> <span data-i18n="mImage">تصميم صورة</span></label>
+    <label><input type="radio" name="mode" id="modeVideo" value="video"> <span data-i18n="mVideo">خطة فيديو</span></label>
+    <label><input type="radio" name="mode" id="modeAgent" value="agent"> <span>خطة وكيل</span></label>
+  </div>
+  <label for="msgInput" data-i18n="yourMsg">رسالتك</label>
+  <textarea id="msgInput" placeholder="اكتب سؤالك أو موضوعك هنا..."></textarea>
+  <button id="sendBtn" type="button" data-i18n="send">إرسال ➤</button>
+  <p class="small" data-i18n="modeHint">وضع «محادثة» يستخدم المفتاح المحفوظ. وضع «بحث ويب» يجلب نتائج حقيقية جديدة مع وقت جلبها وروابطها. وضع «تصميم صورة» يولّد صورة فعلية. وضع «خطة فيديو» يجهّز خطة إنتاج كاملة — وليس فيديو جاهزاً. وضع «خطة وكيل» يحوّل هدفك إلى خطوات منفذة.</p>
+</section>
+
+<!-- MEMORY -->
+<section id="memorySection">
+  <h2 data-i18n="memory">🧠 الذاكرة</h2>
+  <p class="small" data-i18n="memoryNote">كل ملاحظة تُحفظ على جهازك. عند إرسال رسالة، يبحث التطبيق عن كلمات مشتركة بين رسالتك والملاحظات، ويعرض لك أي ذكريات استرجعها ويُدخلها في سياق الرد.</p>
+  <label for="memoryInput" data-i18n="addMemory">إضافة ملاحظة للذاكرة</label>
+  <input id="memoryInput" type="text" placeholder="مثال: قناة MindWhy — فيديوهات علم نفس بالإنجليزية الأمريكية، جمهور أمريكي">
+  <button id="addMemoryBtn" type="button" data-i18n="add">إضافة</button>
+  <ul id="memoryList"></ul>
+</section>
+
+<!-- GALLERY -->
+<section id="gallerySection">
+  <h2 data-i18n="gallery">🖼️ معرض الصور المولّدة</h2>
+  <p class="small" data-i18n="galleryNote">الصور مولّدة عبر Pollinations (بدون مفتاح). اضغط على أي صورة لفتحها بحجم كامل في تبويب جديد.</p>
+  <div id="gallery"></div>
+</section>
+
+<!-- EXCEL -->
+<section id="excelSection">
+  <h2 data-i18n="excel">📊 إكسل / جداول</h2>
+  <p class="small" data-i18n="excelNote">ارفع ملف CSV أو XLSX. عدّل أي خلية بالضغط عليها والكتابة فيها، ثم صدّر النتيجة CSV. إذا فشل تحميل مكتبة SheetJS، يبقى رفع وتصدير CSV يعملان.</p>
+  <input id="fileInput" type="file" accept=".csv,.xlsx,.xls">
+  <button id="exportCsvBtn" type="button" data-i18n="exportCsv">⬇️ تصدير CSV</button>
+  <button id="loadSampleBtn" type="button" class="secondary" data-i18n="sample">تحميل جدول تجريبي</button>
+  <p id="excelStatus" class="small">—</p>
+  <div id="excelTableWrap"><table id="excelTable"></table></div>
+</section>
+
+<!-- TASKS -->
+<section id="tasksSection">
+  <h2 data-i18n="tasks">✅ المهام والأتمتة</h2>
+  <p class="small" data-i18n="tasksNote">أنشئ مهمة بوقت، وعلّمها منجزة، أو اضغط «تشغيل الآن» فيكتب التطبيق ملاحظة نتيجة فوراً. هذه مهام محلية بسيطة — ليست أتمتة خادم أو جدولة سحابية.</p>
+  <label for="taskTitle" data-i18n="taskTitle">عنوان المهمة</label>
+  <input id="taskTitle" type="text" placeholder="مثال: نشر فيديو جديد على يوتيوب">
+  <label for="taskNotes" data-i18n="taskNotes">ملاحظات</label>
+  <input id="taskNotes" type="text" placeholder="تفاصيل المهمة...">
+  <label for="taskTime" data-i18n="taskTime">الوقت</label>
+  <input id="taskTime" type="time">
+  <br><button id="addTaskBtn" type="button" data-i18n="addTask">＋ إضافة مهمة</button>
+  <div id="taskList"></div>
+</section>
+
+<!-- FILES / CODE WORKSPACE -->
+<section id="filesSection">
+  <h2>💻 مساحة الكود — مثل Claude Code</h2>
+  <p class="small">ملفات نصية/كود محفوظة في متصفحك (localStorage). لا يوجد وصول حقيقي للطرفية (terminal/shell) من صفحة ثابتة — هذه مساحة تحرير ومعاينة محلية فقط، وليست بيئة تشغيل سحابية.</p>
+  <div class="row">
+    <div>
+      <label for="fileName">اسم الملف</label>
+      <input id="fileName" type="text" dir="ltr" placeholder="index.html">
+      <label for="fileLang">اللغة</label>
+      <select id="fileLang"><option>html</option><option>javascript</option><option>css</option><option>python</option><option>markdown</option><option>text</option></select>
+      <button id="newFileBtn" type="button">＋ ملف جديد</button>
+      <button id="saveFileBtn" type="button">💾 حفظ الملف</button>
+      <button id="deleteFileBtn" type="button" class="danger">حذف الملف</button>
+      <button id="previewFileBtn" type="button">▶ تشغيل / معاينة HTML</button>
+      <ul id="fileList"></ul>
+    </div>
+    <div>
+      <label for="fileEditor">المحرر</label>
+      <textarea id="fileEditor" dir="ltr" style="min-height:260px;font-family:monospace" placeholder="اكتب الكود هنا..."></textarea>
+    </div>
+  </div>
+  <h3>📋 سجل الخطوات (Task Log)</h3>
+  <ul id="codeLog"></ul>
+</section>
+
+<!-- AGENT MODE -->
+<section id="agentSection">
+  <h2>🧭 خطة وكيل — مثل Hermes</h2>
+  <p class="small">اكتب هدفاً، فيقسّمه Flash إلى خطوات مرقّمة وينفّذها خطوة بخطوة في قائمة المهام، ويكتب نتيجة لكل خطوة. بالنموذج المتصل يستخدم الـ LLM؛ وبدون مفتاح يستخدم المخطط المحلي دون اتصال ويقول ذلك بوضوح.</p>
+  <label for="agentGoal">الهدف</label>
+  <input id="agentGoal" type="text" placeholder="مثال: جهّز وانشر فيديو جديد عن لماذا ننسى؟">
+  <button id="runAgentBtn" type="button">▶ ابدأ خطة الوكيل</button>
+  <ol id="agentSteps"></ol>
+  <p id="agentStatus" class="small">—</p>
+</section>
+
+<!-- INTEGRATIONS -->
+<section id="integrationsSection">
+  <h2 data-i18n="integrations">🔌 التكاملات</h2>
+  <p class="small" data-i18n="integrationsNote">هذا تطبيق ثابت بلا خادم، فلا يوجد اتصال OAuth حي هنا. «متصل» تعني أنك حفظت مفتاحاً/رابطاً محلياً، و«غير متصل» تعني أنه لا يوجد مفتاح محفوظ بعد. الروابط والتعليمات أدناه حقيقية.</p>
+  <div class="grid" id="integrationCards">
+    <div class="card"><h3>YouTube</h3><p><span class="badge off" id="status-youtube">غير متصل</span></p><p class="small">للرفع التلقائي تحتاج YouTube Data API + OAuth من Google Cloud. من المتصفح هنا: جهّز العنوان والوصف والصورة المصغرة، ثم ارفع من YouTube Studio.</p><p><a href="https://studio.youtube.com" target="_blank" rel="noopener">studio.youtube.com ↗</a></p></div>
+    <div class="card"><h3>Excel / Google Sheets</h3><p><span class="badge off" id="status-excel">غير متصل</span></p><p class="small">يعمل محلياً الآن: ارفع CSV/XLSX وعدّل وصدّر من قسم «إكسل». لربط Google Sheets تحتاج API key + OAuth.</p><p><a href="https://sheets.google.com" target="_blank" rel="noopener">sheets.google.com ↗</a></p></div>
+    <div class="card"><h3>GitHub</h3><p><span class="badge off" id="status-github">غير متصل</span></p><p class="small">هذا المستودع نفسه على GitHub. الرفع من جهازك بأوامر git (انظر README) — لا يوجد رفع مباشر من المتصفح هنا.</p><p><a href="https://github.com/Mohmoud99" target="_blank" rel="noopener">github.com/Mohmoud99 ↗</a></p></div>
+    <div class="card"><h3>Vercel</h3><p><span class="badge off" id="status-vercel">غير متصل</span></p><p class="small">انشر هذا المستودع من لوحة Vercel: Import Project ثم لا أمر بناء ولا متغيرات بيئة — المفتاح يُدخل داخل التطبيق.</p><p><a href="https://vercel.com/new" target="_blank" rel="noopener">vercel.com/new ↗</a></p></div>
+    <div class="card"><h3>OpenRouter / OmniRoute</h3><p><span class="badge off" id="status-llm">غير متصل</span></p><p class="small">أدخل Base URL + API Key + Model في قسم الإعدادات أعلى الصفحة. الوضع المحلي: OmniRoute على http://localhost:20128/v1</p><p><a href="https://openrouter.ai/api/v1" target="_blank" rel="noopener">openrouter.ai ↗</a> · <a href="https://www.omniroute.online/" target="_blank" rel="noopener">omniroute.online ↗</a></p></div>
+  </div>
+</section>
+</main>
+<footer>Flash v1 — تطبيق ثابت (Static) بلا خادم. بياناتك تبقى في متصفحك. المفتاح لا يخرج من جهازك إلا إلى مزود النموذج الذي اخترته عند إرسال رسالة.</footer>
+<script>
+"use strict";
+function $(id){ return document.getElementById(id); }
+function loadJSON(key, fallback){ try{ var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }catch(e){ return fallback; } }
+function saveJSON(key, value){ try{ localStorage.setItem(key, JSON.stringify(value)); }catch(e){} }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function uid(){ return "id" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+// ---------- Language ----------
+var I18N = {
+  ar: { subtitle:"وكيل ذكاء اصطناعي واحد لكل شيء: محادثة، بحث، صور، خطط فيديو، إكسل، ومهام — من الألف إلى الياء.", settings:"⚙️ إعدادات النموذج (LLM)", chat:"💬 المحادثات", memory:"🧠 الذاكرة", gallery:"🖼️ معرض الصور المولّدة", excel:"📊 إكسل / جداول", tasks:"✅ المهام والأتمتة", integrations:"🔌 التكاملات", send:"إرسال ➤", save:"💾 حفظ الإعدادات", newChat:"＋ محادثة جديدة", deleteChat:"حذف هذه المحادثة", add:"إضافة", exportCsv:"⬇️ تصدير CSV", sample:"تحميل جدول تجريبي", addTask:"＋ إضافة مهمة" },
+  en: { subtitle:"One AI agent for everything: chat, web search, images, video plans, Excel, and tasks — from A to Z.", settings:"⚙️ LLM Settings", chat:"💬 Chats", memory:"🧠 Memory", gallery:"🖼️ Generated Images Gallery", excel:"📊 Excel / Sheets", tasks:"✅ Tasks & Automation", integrations:"🔌 Integrations", send:"Send ➤", save:"💾 Save Settings", newChat:"＋ New Chat", deleteChat:"Delete This Chat", add:"Add", exportCsv:"⬇️ Export CSV", sample:"Load Sample Table", addTask:"＋ Add Task" }
+};
+var lang = localStorage.getItem("omniAgent_lang") || "ar";
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.documentElement.dir = (lang === "ar" ? "rtl" : "ltr");
+  $("langToggle").textContent = (lang === "ar" ? "English 🇬🇧" : "العربية 🇪🇬");
+  var dict = I18N[lang] || I18N.ar;
+  document.querySelectorAll("[data-i18n]").forEach(function(el){
+    var k = el.getAttribute("data-i18n");
+    if(dict[k]) el.textContent = dict[k];
+  });
+  try{ localStorage.setItem("omniAgent_lang", lang); }catch(e){}
+}
+$("langToggle").addEventListener("click", function(){ lang = (lang === "ar" ? "en" : "ar"); applyLang(); });
+
+// ---------- Settings ----------
+function getSettings(){ return { baseUrl: ($("baseUrl").value||"").trim(), model: ($("model").value||"auto").trim(), apiKey: ($("apiKey").value||"").trim(), combo: ($("modelCombo") ? $("modelCombo").value : "auto") }; }
+function effectiveModel(){ var s = getSettings(); return (s.combo && s.combo !== "custom") ? s.combo : (s.model || "auto"); }
+function loadSettings(){
+  var s = loadJSON("omniAgent_settings", null);
+  if(s){ if(s.baseUrl) $("baseUrl").value = s.baseUrl; if(s.model) $("model").value = s.model; if(s.apiKey) $("apiKey").value = s.apiKey; if(s.combo && $("modelCombo")) $("modelCombo").value = s.combo; }
+  updateSettingsStatus();
+}
+function updateSettingsStatus(){
+  var s = getSettings();
+  var ok = !!s.apiKey;
+  var eff = effectiveModel();
+  $("settingsStatus").textContent = ok
+    ? "✅ " + (lang==="ar" ? "تم حفظ المفتاح محلياً. النموذج: " : "Key saved locally. Model: ") + eff + " — " + s.baseUrl
+    : (lang==="ar" ? "⚠️ لا يوجد مفتاح محفوظ — يعمل التطبيق في وضع تجريبي دون اتصال (Offline Demo). المسار المجاني: OmniRoute المحلي http://localhost:20128/v1" : "⚠️ No key saved — the app runs in offline demo mode. Free path: local OmniRoute http://localhost:20128/v1");
+  var cs = $("comboStatus");
+  if(cs) cs.textContent = (lang==="ar" ? "النموذج الحالي: " : "Current model: ") + eff + " — " + (lang==="ar" ? "الاحتياطي: عند فشل نموذج أو انتهاء كوته، ينتقل OmniRoute تلقائياً للنموذج التالي في الـ Combo." : "Fallback: if a model fails or its quota ends, OmniRoute automatically moves to the next model in the combo.");
+  var badge = $("status-llm");
+  if(badge){ badge.textContent = ok ? (lang==="ar" ? "متصل" : "Connected") : (lang==="ar" ? "غير متصل" : "Not connected"); badge.className = "badge" + (ok ? "" : " off"); }
+  var ind = $("independenceStatus");
+  if(ind) ind.textContent = (lang==="ar" ? "⚡ الحالة الحية — المزود: " : "⚡ Live status — Provider: ") + (s.baseUrl || "—") + " | " + (lang==="ar" ? "النموذج/الكومبو: " : "Model/combo: ") + eff + " | " + (ok ? (lang==="ar" ? "متصل بمفتاحك الخاص ✅ — Flash مستقل عن Muse" : "Connected with your own key ✅ — Flash is independent of Muse") : (lang==="ar" ? "بدون مفتاح — وضع تجريبي دون اتصال، ويعمل مستقلاً عن Muse" : "No key — offline demo mode, still independent of Muse"));
+}
+$("saveSettings").addEventListener("click", function(){
+  saveJSON("omniAgent_settings", getSettings());
+  updateSettingsStatus();
+  alert(lang==="ar" ? "تم حفظ الإعدادات في متصفحك فقط." : "Settings saved in your browser only.");
+});
+$("clearKey").addEventListener("click", function(){
+  $("apiKey").value = "";
+  saveJSON("omniAgent_settings", getSettings());
+  updateSettingsStatus();
+});
+$("presetOmniRoute").addEventListener("click", function(){ $("baseUrl").value = "http://localhost:20128/v1"; $("model").value = "auto"; if($("modelCombo")) $("modelCombo").value = "auto/free-coding"; updateSettingsStatus(); });
+$("presetOpenRouter").addEventListener("click", function(){ $("baseUrl").value = "https://openrouter.ai/api/v1"; if($("modelCombo")) $("modelCombo").value = "auto"; updateSettingsStatus(); });
+$("presetOmRouter").addEventListener("click", function(){ $("baseUrl").value = "https://api.omrouter.com/v1"; if($("modelCombo")) $("modelCombo").value = "auto"; updateSettingsStatus(); });
+
+// ---------- Connection test (independence proof) ----------
+async function testConnection(){
+  var resEl = $("connectionTestResult");
+  var s = getSettings();
+  var base = (s.baseUrl || "").replace(/\/$/, "");
+  if(!base){ if(resEl) resEl.textContent = lang==="ar" ? "❌ أدخل Base URL أولاً في الإعدادات." : "❌ Enter a Base URL in Settings first."; return; }
+  if(resEl) resEl.textContent = lang==="ar" ? "⏳ جارٍ اختبار الاتصال بـ " : "⏳ Testing connection to " + base + "...";
+  var t0 = performance.now();
+  try{
+    var headers = { "Content-Type": "application/json" };
+    if(s.apiKey) headers["Authorization"] = "Bearer " + s.apiKey;
+    var res = await fetch(base + "/models", { method: "GET", headers: headers });
+    var ms = Math.round(performance.now() - t0);
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    var data = await res.json();
+    var count = (data && Array.isArray(data.data)) ? data.data.length : "?";
+    if(resEl) resEl.textContent = "✅ " + (lang==="ar" ? "الاتصال يعمل — المزود رد خلال " : "Connection OK — provider answered in ") + ms + " ms | " + (lang==="ar" ? "نماذج متاحة: " : "models available: ") + count + " | " + (lang==="ar" ? "Flash يعمل بمفتاحك الخاص، مستقل عن Muse." : "Flash runs on your own key, independent of Muse.");
+  }catch(e){
+    var ms2 = Math.round(performance.now() - t0);
+    if(resEl) resEl.textContent = "❌ " + (lang==="ar" ? "فشل الاتصال بعد " : "Connection failed after ") + ms2 + " ms — " + e.message + ". " + (lang==="ar" ? "تحقق من Base URL والمفتاح والإنترنت. (ملاحظة: OmniRoute المحلي http://localhost:20128 يعمل فقط على الجهاز الذي يشغّله — لن يرد من هاتفك أو من Vercel، استخدم OpenRouter أو Gemini للموبايل.)" : "Check Base URL, key and connection. (Note: local OmniRoute http://localhost:20128 only answers on the machine running it — it will not answer from your phone or Vercel; use OpenRouter or Gemini for mobile.)");
+  }
+}
+if($("testConnectionBtn")) $("testConnectionBtn").addEventListener("click", testConnection);
+if($("modelCombo")) $("modelCombo").addEventListener("change", updateSettingsStatus);
+
+// ---------- Chats ----------
+var chats = loadJSON("omniAgent_chats", []);
+var currentChatId = localStorage.getItem("omniAgent_currentChat") || null;
+function saveChats(){ saveJSON("omniAgent_chats", chats); try{ localStorage.setItem("omniAgent_currentChat", currentChatId||""); }catch(e){} }
+function currentChat(){ return chats.find(function(c){ return c.id === currentChatId; }) || null; }
+function newChat(){
+  var c = { id: uid(), title: (lang==="ar" ? "محادثة جديدة" : "New chat"), messages: [] };
+  chats.unshift(c); currentChatId = c.id; saveChats(); renderTabs(); renderMessages();
+}
+function renderTabs(){
+  var box = $("chatTabs"); box.innerHTML = "";
+  chats.forEach(function(c){
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = c.title;
+    if(c.id === currentChatId) b.className = "active";
+    b.addEventListener("click", function(){ currentChatId = c.id; saveChats(); renderTabs(); renderMessages(); });
+    box.appendChild(b);
+  });
+  if(!chats.length) box.innerHTML = '<span class="small">' + (lang==="ar" ? "لا توجد محادثات بعد — أنشئ واحدة." : "No chats yet — create one.") + "</span>";
+}
+function renderMessages(){
+  var c = currentChat();
+  $("chatTitle").textContent = c ? c.title : "—";
+  var box = $("messages"); box.innerHTML = "";
+  if(!c || !c.messages.length){ box.innerHTML = '<p class="small">' + (lang==="ar" ? "ابدأ الكتابة أدناه. اختر الوضع أولاً: محادثة / بحث ويب / تصميم صورة / خطة فيديو." : "Start typing below. Pick a mode first: chat / web search / image / video plan.") + "</p>"; return; }
+  c.messages.forEach(function(m){
+    var d = document.createElement("div");
+    d.className = "msg " + (m.role === "user" ? "user" : m.role === "system" ? "system" : "assistant");
+    var html = "";
+    if(m.recalled && m.recalled.length) html += '<div class="meta">🧠 ' + (lang==="ar" ? "ذكريات مسترجعة: " : "Recalled memories: ") + esc(m.recalled.join(" | ")) + "</div>";
+    html += "<div>" + esc(m.content) + "</div>";
+    if(m.image){ html += '<a href="' + esc(m.image) + '" target="_blank" rel="noopener"><img src="' + esc(m.image) + '" alt="generated image"></a>'; }
+    if(m.links && m.links.length){ html += "<div>" + m.links.map(function(l){ return '<a href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.title) + " ↗</a>"; }).join("<br>") + "</div>"; }
+    d.innerHTML = html;
+    box.appendChild(d);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+$("newChatBtn").addEventListener("click", newChat);
+$("deleteChatBtn").addEventListener("click", function(){
+  if(!currentChat()) return;
+  if(!confirm(lang==="ar" ? "حذف هذه المحادثة؟" : "Delete this chat?")) return;
+  chats = chats.filter(function(c){ return c.id !== currentChatId; });
+  currentChatId = chats.length ? chats[0].id : null;
+  saveChats(); renderTabs(); renderMessages();
+});
+function pushMessage(role, content, extra){
+  var c = currentChat(); if(!c) { newChat(); c = currentChat(); }
+  var m = { role: role, content: content };
+  if(extra){ if(extra.image) m.image = extra.image; if(extra.links) m.links = extra.links; if(extra.recalled) m.recalled = extra.recalled; }
+  c.messages.push(m);
+  if(c.messages.length === 1 && role === "user"){ c.title = content.slice(0, 40); }
+  saveChats(); renderMessages();
+}
+
+// ---------- Memory ----------
+var memories = loadJSON("omniAgent_memory", []);
+function saveMemories(){ saveJSON("omniAgent_memory", memories); }
+function renderMemories(){
+  var ul = $("memoryList"); ul.innerHTML = "";
+  memories.forEach(function(m){
+    var li = document.createElement("li");
+    li.textContent = m.text + " ";
+    var b = document.createElement("button"); b.type = "button"; b.className = "danger"; b.textContent = "✕";
+    b.addEventListener("click", function(){ memories = memories.filter(function(x){ return x.id !== m.id; }); saveMemories(); renderMemories(); });
+    li.appendChild(b); ul.appendChild(li);
+  });
+  if(!memories.length) ul.innerHTML = "<li class='small'>" + (lang==="ar" ? "لا توجد ملاحظات بعد." : "No notes yet.") + "</li>";
+}
+$("addMemoryBtn").addEventListener("click", function(){
+  var t = $("memoryInput").value.trim(); if(!t) return;
+  memories.unshift({ id: uid(), text: t, date: new Date().toISOString() });
+  $("memoryInput").value = ""; saveMemories(); renderMemories();
+});
+function recallMemories(prompt){
+  var words = prompt.split(/[^A-Za-z\u0600-\u06FF0-9]+/).filter(function(w){ return w.length > 2; });
+  var found = [];
+  memories.forEach(function(m){
+    var low = m.text.toLowerCase();
+    if(words.some(function(w){ return low.indexOf(w.toLowerCase()) !== -1; })) found.push(m.text);
+  });
+  return found.slice(0, 3);
+}
+
+// ---------- Gallery ----------
+var gallery = loadJSON("omniAgent_gallery", []);
+function renderGallery(){
+  var g = $("gallery"); g.innerHTML = "";
+  gallery.forEach(function(url){
+    var a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener";
+    var img = document.createElement("img"); img.src = url; img.alt = "generated image"; a.appendChild(img); g.appendChild(a);
+  });
+  if(!gallery.length) g.innerHTML = '<p class="small">' + (lang==="ar" ? "لا توجد صور بعد — استخدم وضع «تصميم صورة»." : "No images yet — use Image mode.") + "</p>";
+}
+
+// ---------- Offline demo answer ----------
+function demoAnswer(prompt, recalled){
+  var lines = [];
+  lines.push((lang==="ar" ? "⚠️ وضع تجريبي دون اتصال (Offline Demo) — هذا الرد مولّد محلياً في متصفحك، وليس من نموذج ذكاء اصطناعي. لإرسال رسالتك لنموذج حقيقي: أدخل Base URL + API Key + Model في قسم الإعدادات أعلى الصفحة ثم اضغط «حفظ الإعدادات»." : "⚠️ Offline Demo mode — this answer was generated locally in your browser, not by an AI model. To send your message to a real model: enter Base URL + API Key + Model in Settings above, then press Save Settings."));
+  if(recalled && recalled.length) lines.push((lang==="ar" ? "الذاكرة المستخدمة: " : "Memory used: ") + recalled.join(" | "));
+  lines.push("");
+  lines.push((lang==="ar" ? "📌 ملخص طلبك: " : "📌 Summary of your request: ") + prompt);
+  lines.push("");
+  lines.push(lang==="ar" ? "🧭 خطوات مقترحة:" : "🧭 Suggested steps:");
+  lines.push("1. " + (lang==="ar" ? "حدّد الهدف النهائي في جملة واحدة." : "State the end goal in one sentence."));
+  lines.push("2. " + (lang==="ar" ? "قسّم العمل إلى 3 أجزاء صغيرة قابلة للتنفيذ." : "Split the work into 3 small actionable parts."));
+  lines.push("3. " + (lang==="ar" ? "نفّذ الجزء الأول، ثم راجع النتيجة قبل المتابعة." : "Do the first part, then review before continuing."));
+  lines.push("4. " + (lang==="ar" ? "وثّق النتيجة واحفظها في الذاكرة هنا." : "Document the result and save it in Memory here."));
+  lines.push("");
+  lines.push(lang==="ar" ? "✅ قائمة تحقق:" : "✅ Checklist:");
+  lines.push("☐ " + (lang==="ar" ? "الهدف واضح" : "Goal is clear"));
+  lines.push("☐ " + (lang==="ar" ? "الخطوة الأولى منفذة" : "First step done"));
+  lines.push("☐ " + (lang==="ar" ? "النتيجة محفوظة" : "Result saved"));
+  return lines.join("\n");
+}
+
+// ---------- Video plan ----------
+function videoPlan(topic){
+  var scenes = [];
+  scenes.push("HOOK (0–5s): " + (lang==="ar" ? "سؤال صادم أو مشهد يوقف التمرير عن: " : "A scroll-stopping question/scene about: ") + topic);
+  for(var i = 1; i <= 11; i++){
+    scenes.push("Scene " + i + ": " + (lang==="ar" ? "صورة: مشهد بصري واضح عن " : "Visual: a clear visual scene about ") + topic + " — " + (lang==="ar" ? "جزء " : "part ") + i + ". | Voiceover: " + (lang==="ar" ? "نص تعليق صوتي قصير يشرح الفكرة " : "Short narration explaining idea ") + i + " " + (lang==="ar" ? "من موضوع " : "of ") + topic + ".");
+  }
+  scenes.push("Scene 12 (Outro): " + (lang==="ar" ? "خلاصة + دعوة للاشتراك ومتابعة الفيديو التالي." : "Summary + subscribe call to action."));
+  var out = [];
+  out.push((lang==="ar" ? "🎬 خطة إنتاج فيديو — وليست ملف فيديو جاهزاً. هذه خطة + صور مشاهد؛ لا يوجد عرض (render) للفيديو أو الصوت داخل المتصفح." : "🎬 Video PRODUCTION PLAN — not a finished video file. This is a plan + scene images; there is no video/audio rendering in the browser."));
+  out.push("");
+  out.push((lang==="ar" ? "📌 العنوان المقترح: " : "📌 Suggested title: ") + topic + " — " + (lang==="ar" ? "لماذا يجب أن تعرف هذا؟" : "Why you need to know this?"));
+  out.push((lang==="ar" ? "📝 الوصف: فيديو يشرح " : "📝 Description: a video explaining ") + topic + (lang==="ar" ? " في 12 مشهداً واضحاً مع أمثلة عملية." : " in 12 clear scenes with practical examples."));
+  out.push((lang==="ar" ? "🏷️ هاشتاغات: #" : "🏷️ Hashtags: #") + topic.replace(/\s+/g, "") + " #Flash #VideoPlan #Learn");
+  out.push((lang==="ar" ? "🖼️ فكرة الصورة المصغرة: عنوان كبير بخط واضح + تعبير وجه قوي + خلفية متباينة الألوان." : "🖼️ Thumbnail idea: big bold title text + strong facial expression + high-contrast background."));
+  out.push("");
+  out.push(lang==="ar" ? "🎞️ المشاهد (12 مشهداً):" : "🎞️ Scenes (12 scenes):");
+  out = out.concat(scenes);
+  out.push("");
+  out.push(lang==="ar" ? "🎙️ ملاحظة صوت: التعليق الصوتي يُسجَّل أو يُولَّد بأداة صوت خارجية، ثم يُدمج مع الصور في برنامج مونتاج — التطبيق هنا يجهّز النصوص والصور فقط." : "🎙️ Voice note: narration is recorded/generated with an external voice tool, then combined with images in an editing app — this app prepares texts and images only.");
+  return out.join("\n");
+}
+
+// ---------- Web search ----------
+async function doWebSearch(q){
+  var links = [];
+  var text = "";
+  try{
+    var ddg = await fetch("https://api.duckduckgo.com/?q=" + encodeURIComponent(q) + "&format=json&no_html=1");
+    if(!ddg.ok) throw new Error("DuckDuckGo HTTP " + ddg.status);
+    var d = await ddg.json();
+    if(d.AbstractText) text += d.AbstractText + "\n";
+    if(d.AbstractURL) links.push({ title: d.Heading || d.AbstractURL, url: d.AbstractURL });
+    (d.RelatedTopics || []).slice(0, 5).forEach(function(t){
+      if(t && t.Text && t.FirstURL) { text += "• " + t.Text + "\n"; links.push({ title: t.Text.slice(0, 60), url: t.FirstURL }); }
+    });
+  }catch(e){ text += (lang==="ar" ? "تعذّر الاتصال بـ DuckDuckGo. " : "DuckDuckGo request failed. "); }
+  if(!text.trim()){
+    try{
+      var wiki = await fetch("https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(q) + "&format=json&origin=*");
+      if(!wiki.ok) throw new Error("Wikipedia HTTP " + wiki.status);
+      var w = await wiki.json();
+      var res = (w.query && w.query.search) || [];
+      res.slice(0, 5).forEach(function(r){
+        text += "• " + r.title + "\n";
+        links.push({ title: r.title, url: "https://en.wikipedia.org/wiki/" + encodeURIComponent(r.title.replace(/ /g, "_")) });
+      });
+    }catch(e2){ text += (lang==="ar" ? "وتعذّر الاتصال بويكيبيديا أيضاً." : "Wikipedia request also failed."); }
+  }
+  if(!text.trim()) text = (lang==="ar" ? "❌ فشل البحث: لم تصل أي نتيجة من الشبكة. تحقق من اتصال الإنترنت ثم أعد المحاولة." : "❌ Search failed: no result came back from the network. Check your connection and try again.");
+  var fetchedAt = new Date().toLocaleString();
+  var freshNote = (lang==="ar" ? "🕐 نتائج جديدة — جُلبت الآن (" : "🕐 Fresh results — fetched just now (") + fetchedAt + "). " + (lang==="ar" ? "هذه نتائج بحث ويب حية من DuckDuckGo/ويكيبيديا، وليست بثاً حياً من X/Twitter — لا يوجد اتصال مباشر بـ X هنا." : "These are live web-search results from DuckDuckGo/Wikipedia, not a live X/Twitter feed — there is no direct X connection here.");
+  return { text: (lang==="ar" ? "🔎 نتائج بحث حقيقية عن: " : "🔎 Real web results for: ") + q + "\n" + freshNote + "\n\n" + text, links: links };
+}
+
+// ---------- LLM chat ----------
+async function callLLM(prompt, recalled){
+  var s = getSettings();
+  var url = (s.baseUrl || "").replace(/\/$/, "") + "/chat/completions";
+  var context = recalled && recalled.length ? (lang==="ar" ? "ذكريات ذات صلة من المستخدم:\n" : "Relevant memories from the user:\n") + recalled.join("\n") + "\n\n" : "";
+  var res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + s.apiKey },
+    body: JSON.stringify({ model: effectiveModel(), messages: [ { role: "system", content: "You are Flash, a helpful assistant. Answer in the user's language." }, { role: "user", content: context + prompt } ] })
+  });
+  if(!res.ok) throw new Error("HTTP " + res.status);
+  var data = await res.json();
+  var txt = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  if(!txt) throw new Error("Empty response");
+  return txt;
+}
+
+// ---------- Send ----------
+$("sendBtn").addEventListener("click", async function(){
+  var prompt = $("msgInput").value.trim();
+  if(!prompt) return;
+  var mode = (document.querySelector('input[name="mode"]:checked') || {}).value || "chat";
+  var recalled = recallMemories(prompt);
+  pushMessage("user", prompt, { recalled: recalled });
+  $("msgInput").value = "";
+  var btn = $("sendBtn"); btn.disabled = true;
+  try{
+    if(mode === "search"){
+      pushMessage("system", lang==="ar" ? "جارٍ البحث في الويب..." : "Searching the web...");
+      var r = await doWebSearch(prompt);
+      var c = currentChat(); if(c && c.messages.length) c.messages.pop();
+      pushMessage("assistant", r.text, { links: r.links, recalled: recalled });
+    } else if(mode === "image"){
+      var imgUrl = "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) + "?width=1024&height=1024&nologo=true";
+      gallery.unshift(imgUrl); saveJSON("omniAgent_gallery", gallery); renderGallery();
+      pushMessage("assistant", (lang==="ar" ? "🖼️ صورة مولّدة فعلاً عبر Pollinations من وصفك: " : "🖼️ Real image generated via Pollinations from your prompt: ") + prompt, { image: imgUrl, recalled: recalled });
+    } else if(mode === "video"){
+      var plan = videoPlan(prompt);
+      var thumb = "https://image.pollinations.ai/prompt/" + encodeURIComponent("YouTube thumbnail, bold title, cinematic, about " + prompt) + "?width=1024&height=576&nologo=true";
+      gallery.unshift(thumb); saveJSON("omniAgent_gallery", gallery); renderGallery();
+      pushMessage("assistant", plan, { image: thumb, recalled: recalled });
+    } else if(mode === "agent"){
+      pushMessage("system", lang==="ar" ? "جارٍ تنفيذ خطة الوكيل..." : "Running the agent plan...");
+      var agentOut = await runAgentPlan(prompt);
+      var c2 = currentChat(); if(c2 && c2.messages.length) c2.messages.pop();
+      pushMessage("assistant", agentOut, { recalled: recalled });
+    } else {
+      var s = getSettings();
+      if(!s.apiKey){
+        pushMessage("assistant", demoAnswer(prompt, recalled), { recalled: recalled });
+      } else {
+        try{
+          var answer = await callLLM(prompt, recalled);
+          pushMessage("assistant", answer, { recalled: recalled });
+        }catch(e){
+          pushMessage("assistant", (lang==="ar" ? "❌ فشل الاتصال بالنموذج (" + e.message + "). هذه إجابة تجريبية محلية بدلاً منه — تحقق من Base URL والمفتاح والنموذج في الإعدادات.\n\n" : "❌ Model call failed (" + e.message + "). Here is a local demo answer instead — check Base URL, key and model in Settings.\n\n") + demoAnswer(prompt, recalled), { recalled: recalled });
+        }
+      }
+    }
+  } finally { btn.disabled = false; saveChats(); renderMessages(); }
+});
+$("msgInput").addEventListener("keydown", function(e){ if(e.key === "Enter" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); $("sendBtn").click(); } });
+
+// ---------- Excel ----------
+var excelData = [];
+function renderExcel(){
+  var t = $("excelTable"); t.innerHTML = "";
+  if(!excelData.length){ $("excelStatus").textContent = lang==="ar" ? "لا يوجد جدول بعد." : "No table yet."; return; }
+  excelData.forEach(function(row, ri){
+    var tr = document.createElement("tr");
+    row.forEach(function(cell, ci){
+      var el = document.createElement(ri === 0 ? "th" : "td");
+      el.textContent = (cell == null ? "" : cell);
+      if(ri !== 0){ el.contentEditable = "true"; el.addEventListener("input", function(){ excelData[ri][ci] = el.textContent; }); }
+      tr.appendChild(el);
+    });
+    t.appendChild(tr);
+  });
+  $("excelStatus").textContent = (lang==="ar" ? "الجدول جاهز: " : "Table ready: ") + excelData.length + (lang==="ar" ? " صفاً. عدّل أي خلية بالكتابة فيها." : " rows. Edit any cell by typing in it.");
+  var badge = $("status-excel");
+  if(badge){ badge.textContent = lang==="ar" ? "متصل" : "Connected"; badge.className = "badge"; }
+}
+function parseCSV(text){
+  return text.split(/\r?\n/).filter(function(l){ return l.trim() !== ""; }).map(function(line){
+    var out = [], cur = "", inQ = false;
+    for(var i = 0; i < line.length; i++){ var ch = line[i];
+      if(ch === '"'){ inQ = !inQ; } else if(ch === "," && !inQ){ out.push(cur); cur = ""; } else { cur += ch; }
+    }
+    out.push(cur); return out;
+  });
+}
+$("fileInput").addEventListener("change", function(){
+  var f = $("fileInput").files && $("fileInput").files[0]; if(!f) return;
+  var name = f.name.toLowerCase();
+  if(name.endsWith(".csv")){
+    var r = new FileReader();
+    r.onload = function(){ excelData = parseCSV(String(r.result || "")); renderExcel(); };
+    r.readAsText(f);
+  } else if(name.endsWith(".xlsx") || name.endsWith(".xls")){
+    if(typeof XLSX === "undefined"){ $("excelStatus").textContent = lang==="ar" ? "❌ مكتبة SheetJS لم تُحمّل — ارفع CSV بدلاً من XLSX، أو تحقق من الإنترنت وأعد تحميل الصفحة." : "❌ SheetJS library failed to load — upload CSV instead of XLSX, or check your connection and reload."; return; }
+    var r2 = new FileReader();
+    r2.onload = function(){ try{ var wb = XLSX.read(r2.result, { type: "array" }); var ws = wb.Sheets[wb.SheetNames[0]]; excelData = XLSX.utils.sheet_to_json(ws, { header: 1 }); renderExcel(); }catch(e){ $("excelStatus").textContent = "❌ " + e.message; } };
+    r2.readAsArrayBuffer(f);
+  } else { $("excelStatus").textContent = lang==="ar" ? "صيغة غير مدعومة — استخدم CSV أو XLSX." : "Unsupported format — use CSV or XLSX."; }
+});
+$("exportCsvBtn").addEventListener("click", function(){
+  if(!excelData.length){ alert(lang==="ar" ? "لا يوجد جدول للتصدير." : "No table to export."); return; }
+  var csv = excelData.map(function(row){ return row.map(function(c){ var s = String(c==null?"":c); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(","); }).join("\n");
+  var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "flash-export.csv"; a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+});
+$("loadSampleBtn").addEventListener("click", function(){
+  excelData = [["Task","Owner","Status"],["Video plan","Mahmoud","Done"],["Thumbnail","Mahmoud","In progress"],["Upload","Mahmoud","Pending"]];
+  renderExcel();
+});
+
+// ---------- Tasks ----------
+var tasks = loadJSON("omniAgent_tasks", []);
+function saveTasks(){ saveJSON("omniAgent_tasks", tasks); }
+function renderTasks(){
+  var box = $("taskList"); box.innerHTML = "";
+  tasks.forEach(function(t){
+    var d = document.createElement("div"); d.className = "task" + (t.done ? " done" : "");
+    d.innerHTML = "<b>" + esc(t.title) + "</b> <span class='small'>" + esc(t.time || "") + "</span><br><span class='small'>" + esc(t.notes || "") + "</span>" + (t.result ? "<br><span>📝 " + esc(t.result) + "</span>" : "");
+    var doneBtn = document.createElement("button"); doneBtn.type = "button"; doneBtn.textContent = t.done ? "↩️" : "✅"; doneBtn.className = "secondary";
+    doneBtn.addEventListener("click", function(){ t.done = !t.done; saveTasks(); renderTasks(); });
+    var runBtn = document.createElement("button"); runBtn.type = "button"; runBtn.textContent = (lang==="ar" ? "▶ تشغيل الآن" : "▶ Run now");
+    runBtn.addEventListener("click", function(){ t.result = (lang==="ar" ? "تم التنفيذ الآن: " : "Ran now: ") + t.title + " — " + new Date().toLocaleString(); saveTasks(); renderTasks(); });
+    var delBtn = document.createElement("button"); delBtn.type = "button"; delBtn.className = "danger"; delBtn.textContent = "✕";
+    delBtn.addEventListener("click", function(){ tasks = tasks.filter(function(x){ return x.id !== t.id; }); saveTasks(); renderTasks(); });
+    d.appendChild(document.createElement("br")); d.appendChild(doneBtn); d.appendChild(runBtn); d.appendChild(delBtn);
+    box.appendChild(d);
+  });
+  if(!tasks.length) box.innerHTML = "<p class='small'>" + (lang==="ar" ? "لا توجد مهام بعد." : "No tasks yet.") + "</p>";
+}
+$("addTaskBtn").addEventListener("click", function(){
+  var title = $("taskTitle").value.trim(); if(!title) return;
+  tasks.unshift({ id: uid(), title: title, notes: $("taskNotes").value.trim(), time: $("taskTime").value, done: false, result: "" });
+  $("taskTitle").value = ""; $("taskNotes").value = ""; $("taskTime").value = "";
+  saveTasks(); renderTasks();
+});
+
+// ---------- Code workspace (like Claude Code) ----------
+var codeFiles = loadJSON("omniAgent_files", []);
+var currentFileId = null;
+var codeLogEntries = [];
+function logStep(msg){
+  var line = new Date().toLocaleTimeString() + " — " + msg;
+  codeLogEntries.unshift(line);
+  var ul = $("codeLog"); if(!ul) return;
+  ul.innerHTML = "";
+  codeLogEntries.slice(0, 30).forEach(function(l){ var li = document.createElement("li"); li.textContent = l; ul.appendChild(li); });
+}
+function saveCodeFiles(){ saveJSON("omniAgent_files", codeFiles); }
+function currentFile(){ return codeFiles.find(function(f){ return f.id === currentFileId; }) || null; }
+function renderFileList(){
+  var ul = $("fileList"); if(!ul) return; ul.innerHTML = "";
+  codeFiles.forEach(function(f){
+    var li = document.createElement("li");
+    var b = document.createElement("button"); b.type = "button"; b.className = (f.id === currentFileId ? "" : "ghost"); b.textContent = f.name + " (" + f.lang + ")";
+    b.addEventListener("click", function(){ currentFileId = f.id; $("fileName").value = f.name; $("fileLang").value = f.lang; $("fileEditor").value = f.content; renderFileList(); });
+    li.appendChild(b); ul.appendChild(li);
+  });
+  if(!codeFiles.length) ul.innerHTML = "<li class='small'>" + (lang==="ar" ? "لا توجد ملفات بعد — أنشئ أول ملف." : "No files yet — create your first file.") + "</li>";
+}
+$("newFileBtn").addEventListener("click", function(){
+  var name = $("fileName").value.trim() || "untitled.txt";
+  var f = { id: uid(), name: name, lang: $("fileLang").value, content: "" };
+  codeFiles.unshift(f); currentFileId = f.id; $("fileEditor").value = "";
+  saveCodeFiles(); renderFileList(); logStep((lang==="ar" ? "إنشاء ملف: " : "Created file: ") + name);
+});
+$("saveFileBtn").addEventListener("click", function(){
+  var f = currentFile();
+  if(!f){ var name = $("fileName").value.trim() || "untitled.txt"; f = { id: uid(), name: name, lang: $("fileLang").value, content: "" }; codeFiles.unshift(f); currentFileId = f.id; }
+  f.name = $("fileName").value.trim() || f.name; f.lang = $("fileLang").value; f.content = $("fileEditor").value;
+  saveCodeFiles(); renderFileList(); logStep((lang==="ar" ? "حفظ ملف: " : "Saved file: ") + f.name);
+});
+$("deleteFileBtn").addEventListener("click", function(){
+  var f = currentFile(); if(!f) return;
+  if(!confirm(lang==="ar" ? "حذف الملف " + f.name + "؟" : "Delete file " + f.name + "?")) return;
+  codeFiles = codeFiles.filter(function(x){ return x.id !== f.id; });
+  currentFileId = codeFiles.length ? codeFiles[0].id : null;
+  if(currentFileId){ var nf = currentFile(); $("fileName").value = nf.name; $("fileLang").value = nf.lang; $("fileEditor").value = nf.content; } else { $("fileEditor").value = ""; }
+  saveCodeFiles(); renderFileList(); logStep((lang==="ar" ? "حذف ملف: " : "Deleted file: ") + f.name);
+});
+$("previewFileBtn").addEventListener("click", function(){
+  var f = currentFile();
+  var name = $("fileName").value.trim() || (f ? f.name : "");
+  var content = $("fileEditor").value;
+  if(!/\.html?$/i.test(name) && $("fileLang").value !== "html"){ alert(lang==="ar" ? "المعاينة هنا لملفات HTML فقط — غيّر اللغة إلى html أو سمِّ الملف ‎.html" : "Preview here is for HTML files only — set language to html or name the file .html"); return; }
+  var blob = new Blob([content], { type: "text/html;charset=utf-8" });
+  window.open(URL.createObjectURL(blob), "_blank");
+  logStep((lang==="ar" ? "معاينة HTML في تبويب جديد: " : "Previewed HTML in a new tab: ") + name);
+});
+
+// ---------- Agent plan (like Hermes) ----------
+function offlineSteps(goal){
+  return [
+    (lang==="ar" ? "فهم الهدف وتحديد النتيجة المطلوبة: " : "Understand the goal and define the desired outcome: ") + goal,
+    (lang==="ar" ? "جمع المعلومات والمواد اللازمة لـ: " : "Gather the information and materials needed for: ") + goal,
+    (lang==="ar" ? "إعداد المسودة الأولى (نص/كود/خطة) لـ: " : "Prepare the first draft (text/code/plan) for: ") + goal,
+    (lang==="ar" ? "مراجعة المسودة وتصحيح الأخطاء لـ: " : "Review the draft and fix mistakes for: ") + goal,
+    (lang==="ar" ? "تجهيز النسخة النهائية وملفاتها لـ: " : "Prepare the final version and its files for: ") + goal,
+    (lang==="ar" ? "النشر/التسليم والتحقق من النتيجة لـ: " : "Publish/deliver and verify the result for: ") + goal
+  ];
+}
+async function runAgentPlan(goal){
+  var steps = offlineSteps(goal);
+  var usedLLM = false;
+  var s = getSettings();
+  if(s.apiKey){
+    try{
+      var raw = await callLLM((lang==="ar" ? "قسّم هذا الهدف إلى 6 خطوات مرقمة قصيرة، سطر لكل خطوة فقط: " : "Break this goal into 6 short numbered steps, one line per step: ") + goal, []);
+      var parsed = raw.split("\n").map(function(l){ return l.replace(/^\s*\d+[\.\)]\s*/, "").trim(); }).filter(function(l){ return l.length > 3; }).slice(0, 6);
+      if(parsed.length >= 3){ steps = parsed; usedLLM = true; }
+    }catch(e){ /* fall back to offline planner below */ }
+  }
+  var out = [];
+  out.push("🧭 " + (lang==="ar" ? "خطة وكيل للهدف: " : "Agent plan for goal: ") + goal);
+  out.push(usedLLM ? (lang==="ar" ? "✅ الخطوات وُلدت بواسطة النموذج المتصل." : "✅ Steps generated by the connected model.") : (lang==="ar" ? "⚠️ وضع تجريبي دون اتصال — الخطوات من المخطط المحلي، وليست من نموذج. أضف مفتاحاً في الإعدادات لتوليد الخطوات بالـ LLM." : "⚠️ Offline mode — steps come from the local planner, not a model. Add a key in Settings to generate steps with the LLM."));
+  out.push("");
+  var list = $("agentSteps"); if(list) list.innerHTML = "";
+  for(var i = 0; i < steps.length; i++){
+    var stepText = (i + 1) + ". " + steps[i];
+    if(list){ var li = document.createElement("li"); li.textContent = stepText; list.appendChild(li); }
+    var result;
+    if(usedLLM){
+      try{ result = await callLLM((lang==="ar" ? "نفّذ هذه الخطوة باختصار في سطرين للهدف: " : "Execute this step briefly in two lines for the goal: ") + goal + " — " + steps[i], []); }
+      catch(e){ result = (lang==="ar" ? "تعذّر الاتصال بالنموذج لهذه الخطوة — نُفذت محلياً: " : "Model call failed for this step — executed locally: ") + steps[i]; }
+    } else {
+      result = (lang==="ar" ? "تم تنفيذها محلياً (مخطط دون اتصال): " : "Executed locally (offline planner): ") + steps[i];
+    }
+    tasks.unshift({ id: uid(), title: stepText, notes: goal, time: "", done: true, result: result });
+    out.push("✅ " + stepText);
+    out.push("   ↳ " + result);
+    logStep((lang==="ar" ? "وكيل — نفّذ الخطوة " : "Agent — executed step ") + (i + 1) + ": " + steps[i]);
+  }
+  saveTasks(); renderTasks();
+  var st = $("agentStatus"); if(st) st.textContent = (lang==="ar" ? "اكتملت خطة الوكيل: " : "Agent plan complete: ") + steps.length + (lang==="ar" ? " خطوات — أُضيفت إلى قائمة المهام مع نتائجها." : " steps — added to the task list with their results.");
+  return out.join("\n");
+}
+$("runAgentBtn").addEventListener("click", async function(){
+  var goal = $("agentGoal").value.trim();
+  if(!goal){ alert(lang==="ar" ? "اكتب الهدف أولاً." : "Write the goal first."); return; }
+  var btn = $("runAgentBtn"); btn.disabled = true;
+  try{ var out = await runAgentPlan(goal); pushMessage("assistant", out); }
+  finally{ btn.disabled = false; }
+});
+
+// ---------- Init ----------
+applyLang();
+loadSettings();
+if(!chats.length) newChat(); else { if(!currentChat()) currentChatId = chats[0].id; renderTabs(); renderMessages(); }
+renderMemories();
+renderGallery();
+renderTasks();
+renderExcel();
+renderFileList();
+logStep(lang==="ar" ? "تم تحميل Flash — مساحة الكود جاهزة." : "Flash loaded — code workspace ready.");
+</script>
+</body>
+</html>
