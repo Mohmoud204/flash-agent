@@ -38,7 +38,7 @@ function updateSettingsStatus() {
       : "⚠️ No key saved — chat runs in offline demo mode (or pick the keyless Pollinations preset).");
 }
 async function loadSettings() {
-  var items = await storageGet(["flash_settings", "flash_ask"]);
+  var items = await storageGet(["flash_settings", "flash_ask", "flash_controlMode"]);
   var s = items.flash_settings;
   if (s) {
     if (s.baseUrl) $("extBaseUrl").value = s.baseUrl;
@@ -46,6 +46,7 @@ async function loadSettings() {
     if (s.apiKey) $("extApiKey").value = s.apiKey;
   }
   $("extAskBeforeEdits").checked = items.flash_ask === undefined ? true : items.flash_ask !== false;
+  setControlMode(items.flash_controlMode || "manual", true);
   updateSettingsStatus();
 }
 $("extSaveSettings").addEventListener("click", async function () {
@@ -133,7 +134,39 @@ function log(text) {
 function askOn() {
   return $("extAskBeforeEdits").checked;
 }
+
+// ---------- Control mode (Auto / Manual) ----------
+var extQueue = [];
+var extQueueRunning = false;
+var extQueueStop = false;
+function getControlMode() {
+  return (window.__flashControlMode === "auto" || window.__flashControlMode === "manual")
+    ? window.__flashControlMode : "manual";
+}
+function controlModeDescText(mode) {
+  return mode === "auto"
+    ? "⚡ تحكم آلي: أزرار الأفعال تضيف إلى القائمة أدناه بدل التنفيذ فوراً، وزر «تنفيذ الكل» ينفذها بالترتيب مع فاصل قصير بين كل فعل. زر «إيقاف» يوقف التنفيذ."
+    : "✋ تحكم يدوي: كل فعل يعمل فوراً عندما تضغط زره أنت — مع التأكيد الإضافي إذا كان زر «اسأل قبل التعديلات» مفعّلاً.";
+}
+function setControlMode(mode, skipSave) {
+  if (mode !== "auto" && mode !== "manual") mode = "manual";
+  window.__flashControlMode = mode;
+  var a = $("extControlModeAuto"), m = $("extControlModeManual");
+  if (a) a.classList.toggle("active", mode === "auto");
+  if (m) m.classList.toggle("active", mode === "manual");
+  var d = $("extControlModeDesc");
+  if (d) d.textContent = controlModeDescText(mode);
+  if (!skipSave) storageSet({ flash_controlMode: mode });
+}
+$("extControlModeAuto").addEventListener("click", function () { setControlMode("auto"); });
+$("extControlModeManual").addEventListener("click", function () { setControlMode("manual"); });
 function runBrowserAction(payload, label) {
+  if (getControlMode() === "auto") {
+    extQueue.push({ payload: payload, label: label, status: "pending" });
+    renderQueue();
+    log("📋 أُضيف إلى القائمة (" + extQueue.length + "): " + label + "\nاضغط «▶ تنفيذ الكل» لتنفيذ الأفعال المتراكمة بالترتيب.");
+    return;
+  }
   if (askOn()) {
     if (!confirm("Flash will do this in the ACTIVE tab:\n" + label + "\n\nAllow?")) {
       log("Cancelled by user (ask before edits): " + label);
@@ -157,6 +190,68 @@ function runBrowserAction(payload, label) {
     }
   });
 }
+function renderQueue() {
+  var ol = $("extActionQueue");
+  if (!ol) return;
+  ol.innerHTML = "";
+  if (!extQueue.length) {
+    ol.innerHTML = "<li class='small'>القائمة فارغة — بدّل إلى «تحكم آلي» ثم اضغط أزرار الأفعال لإضافتها هنا.</li>";
+    return;
+  }
+  extQueue.forEach(function (item, i) {
+    var li = document.createElement("li");
+    li.textContent = (i + 1) + ". " + item.label + (item.status === "done" ? " ✅" : item.status === "running" ? " ▶️" : item.status === "stopped" ? " ⏹" : " ⏳");
+    if (item.status === "done") li.className = "done";
+    if (item.status === "running") li.className = "running";
+    ol.appendChild(li);
+  });
+}
+function sendBrowserAction(payload) {
+  return new Promise(function (resolve) {
+    chrome.runtime.sendMessage(Object.assign({ type: "flash-action" }, payload), function (res) {
+      if (chrome.runtime.lastError) { resolve({ ok: false, error: chrome.runtime.lastError.message }); return; }
+      resolve(res || { ok: false, error: "Failed." });
+    });
+  });
+}
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+async function runQueue() {
+  if (extQueueRunning) return;
+  var pending = extQueue.filter(function (it) { return it.status === "pending"; });
+  if (!pending.length) { log("القائمة فارغة — بدّل إلى «تحكم آلي» ثم اضغط أزرار الأفعال لإضافتها هنا."); return; }
+  extQueueRunning = true; extQueueStop = false;
+  log("▶ تنفيذ " + pending.length + " فعلاً بالترتيب… (اضغط ⏹ إيقاف للتوقف)");
+  for (var i = 0; i < extQueue.length; i++) {
+    var item = extQueue[i];
+    if (item.status !== "pending") continue;
+    if (extQueueStop) { item.status = "stopped"; continue; }
+    item.status = "running"; renderQueue();
+    log("▶ " + item.label + " …");
+    var res = await sendBrowserAction(item.payload);
+    item.status = "done";
+    if (res && res.ok) {
+      log("✅ " + item.label + (res.text !== undefined ? "\n" + (res.title || "") + "\n" + (res.text || "").slice(0, 500) : " — " + (res.message || "Done.")));
+    } else {
+      log("❌ " + item.label + " — " + ((res && res.error) || "Failed."));
+    }
+    renderQueue();
+    if (i < extQueue.length - 1) await sleep(1200);
+  }
+  extQueueRunning = false;
+  renderQueue();
+  log(extQueueStop ? "⏹ أوقف المستخدم تنفيذ القائمة." : "✅ اكتمل تنفيذ القائمة.");
+}
+$("extRunQueueBtn").addEventListener("click", runQueue);
+$("extStopQueueBtn").addEventListener("click", function () {
+  extQueueStop = true;
+  log("⏹ سيتوقف التنفيذ بعد الفعل الجاري…");
+});
+$("extClearQueueBtn").addEventListener("click", function () {
+  if (extQueueRunning) { log("القائمة قيد التنفيذ الآن — اضغط ⏹ إيقاف أولاً."); return; }
+  extQueue = [];
+  renderQueue();
+  log("🗑️ تم مسح القائمة.");
+});
 $("extGoBtn").addEventListener("click", function () {
   var url = $("extGoUrl").value.trim();
   if (!url) return;
@@ -188,8 +283,11 @@ $("extYtUploadBtn").addEventListener("click", function () {
     { action: "navigate", url: "https://studio.youtube.com/channel/UC/videos/upload" },
     "Open YouTube Studio upload page"
   );
-  log("Opening YouTube Studio upload…\nReminder: choosing the video file opens the OS file picker — YOU pick the file yourself. After that, Flash can click the next upload steps one approved click at a time.");
+  log(getControlMode() === "auto"
+    ? "Reminder: choosing the video file opens the OS file picker — YOU pick the file yourself. After the queued navigation runs, Flash clicks the next upload steps in order."
+    : "Opening YouTube Studio upload…\nReminder: choosing the video file opens the OS file picker — YOU pick the file yourself. After that, Flash can click the next upload steps one approved click at a time.");
 });
 
 loadSettings();
+renderQueue();
 addMsg("assistant", "⚡ Flash is ready. Chat above, or use Browser Control below — every browser action needs your click first.");

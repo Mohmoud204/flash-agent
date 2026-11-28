@@ -33,6 +33,13 @@ button.danger{background:#7f1d1d;border-color:#991b1b;color:#fee2e2}
 .msg.assistant{background:transparent;border:1px solid var(--border)}
 .msg.system{background:#2a1f0d;border:1px dashed var(--accent)}
 #extLog{white-space:pre-wrap;word-break:break-word;background:var(--input);border:1px solid var(--border);border-radius:9px;padding:8px;min-height:44px;font-size:12px}
+.mode-switch{display:flex;border:1px solid var(--border);border-radius:12px;overflow:hidden;margin:6px 0}
+.mode-switch button{flex:1;margin:0;border:0;border-radius:0;background:transparent;padding:9px 6px;font-size:13px}
+.mode-switch button.active{background:var(--accent);color:#fff}
+#extActionQueue{margin:6px 0;padding-inline-start:20px}
+#extActionQueue li{margin-bottom:4px;font-size:13px}
+#extActionQueue li.done{opacity:.6;text-decoration:line-through}
+#extActionQueue li.running{color:var(--accent)}
 .ask-toggle{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;font-weight:400;margin:4px 0}
 .ask-toggle input{width:auto}
 .row{display:flex;gap:8px}
@@ -73,8 +80,14 @@ button.danger{background:#7f1d1d;border-color:#991b1b;color:#fee2e2}
 
   <section>
     <h2>🖱️ التحكم في المتصفح</h2>
+    <label>وضع التحكم</label>
+    <div class="mode-switch" id="extControlModeSwitch">
+      <button type="button" id="extControlModeAuto" data-mode="auto">⚡ تحكم آلي</button>
+      <button type="button" id="extControlModeManual" data-mode="manual" class="active">✋ تحكم يدوي</button>
+    </div>
+    <p class="small" id="extControlModeDesc">—</p>
     <label class="ask-toggle"><input type="checkbox" id="extAskBeforeEdits" checked> <span>اسأل قبل التعديلات — تأكيد إضافي قبل كل فعل في المتصفح</span></label>
-    <p class="small">كل فعل يعمل فقط عندما تضغط زره أنت — لا يوجد نقر أو كتابة تلقائية في الخلفية. هذه الأفعال تعمل على التبويب النشط في كروم الخاص بك.</p>
+    <p class="small">يدوي: كل فعل يعمل فقط عندما تضغط زره أنت. آلي: الأزرار تضيف أفعالاً إلى القائمة أدناه، وزر «تنفيذ الكل» ينفذها بالترتيب. هذه الأفعال تعمل على التبويب النشط في كروم الخاص بك.</p>
     <label for="extGoUrl">الذهاب إلى رابط</label>
     <div class="row">
       <input id="extGoUrl" type="text" dir="ltr" placeholder="https://www.youtube.com">
@@ -97,6 +110,13 @@ button.danger{background:#7f1d1d;border-color:#991b1b;color:#fee2e2}
       <button id="extScrollUpBtn" type="button">⬆️ تمرير للأعلى</button>
       <button id="extReadBtn" type="button">📖 قراءة الصفحة</button>
     </div>
+    <h3>📋 قائمة الأفعال (الوضع الآلي)</h3>
+    <ol id="extActionQueue"></ol>
+    <div>
+      <button id="extRunQueueBtn" type="button" class="accent">▶ تنفيذ الكل</button>
+      <button id="extStopQueueBtn" type="button" class="danger">⏹ إيقاف</button>
+      <button id="extClearQueueBtn" type="button">🗑️ مسح القائمة</button>
+    </div>
     <h3>🎬 YouTube</h3>
     <button id="extYtUploadBtn" type="button" class="accent">فتح صفحة رفع YouTube Studio</button>
     <p class="small">اختيار الملف يتم من نافذة اختيار الملفات في نظام التشغيل — أنت تختار الملف بنفسك، فالإضافة لا تستطيع اختيار ملفات محلية بصمت. بعد اختيار الملف، يستطيع Flash النقر على خطوات الرفع التالية، خطوة بخطوة، بموافقتك على كل نقرة.</p>
@@ -106,7 +126,7 @@ button.danger{background:#7f1d1d;border-color:#991b1b;color:#fee2e2}
 
   <section>
     <h2>⚠️ حدود صادقة</h2>
-    <p class="small">• يتحكم فقط في التبويبات المفتوحة في كروم الخاص بك، ولا يعمل إذا كان كروم مغلقاً، ولا يتحكم في أي متصفح سحابي.<br>• لا يوجد نقر أو كتابة بدون أن تضغط الزر بنفسك.<br>• لا يستطيع اختيار ملف من جهازك بصمت — اختيار الملفات يتم عبر نافذة النظام وبيدك أنت.<br>• لا يوجد توليد فيديو/صوت نهائي داخل المتصفح — خطط إنتاج + صور مشاهد فقط.</p>
+    <p class="small">• يتحكم فقط في التبويبات المفتوحة في كروم الخاص بك، ولا يعمل إذا كان كروم مغلقاً، ولا يتحكم في أي متصفح سحابي.<br>• لا يوجد نقر أو كتابة بدون موافقتك: في الوضع اليدوي تضغط كل زر بنفسك، وفي الوضع الآلي توافق مرة واحدة بزر «تنفيذ الكل» على القائمة الظاهرة أمامك.<br>• لا يستطيع اختيار ملف من جهازك بصمت — اختيار الملفات يتم عبر نافذة النظام وبيدك أنت.<br>• لا يوجد توليد فيديو/صوت نهائي داخل المتصفح — خطط إنتاج + صور مشاهد فقط.</p>
   </section>
 </main>
 <script src="sidepanel.js"></script>
