@@ -33,6 +33,29 @@
 
 **حدود v2 الصادقة:** لا يوجد وصول حقيقي للطرفية (terminal/shell) من صفحة Vercel الثابتة؛ لا يوجد بث حي من X/Twitter؛ لا يوجد عرض (render) فيديو أو صوت نهائي — خطط + صور فقط؛ لا يوجد رفع مباشر إلى GitHub من المتصفح (الرفع بأوامر git من جهازك).
 
+## v3 — واجهة Claude Code + مزودون مجانيون
+
+1. **واجهة مثل Claude Code داخل Cursor:** ثيم داكن (#0f0f0f)، شريط جانبي فيه المحادثات والملفات والتنقل بين الأقسام، عمود محادثة مركّز مع شاشة ترحيب «لقد وصلت إلى المكان الصحيح تماماً!» و6 اقتراحات، وصندوق كتابة ثابت أسفل الصفحة فيه زر + واختيار الوضع والموديل/الكومبو وزر إرسال برتقالي (#D97757). الشريط الجانبي ينهار بزر ☰، وفي الموبايل يختفي خلف زر القائمة.
+2. **اسأل قبل التعديلات (Ask before edits):** زر في صندوق الكتابة، مفعّل افتراضياً ومحفوظ في `localStorage`. عند تفعيله يسألك Flash بتأكيد قبل أي إنشاء ملف أو كتابة فوق ملف — سواء من أزرار مساحة الكود أو من خطوات خطة الوكيل. ينطبق على الملفات المحلية في متصفحك فقط.
+3. **كتالوج مزودين مجانيين (أزرار Preset بنقرة واحدة):** OmniRoute المحلي (combos معرّفة في إعدادات OmniRoute على جهازك)، OpenRouter المجاني (`openrouter/free` + قائمة موديلات `:free`، حدود الحساب الجديد 20 طلباً/دقيقة و50/يوم)، Gemini المجاني (`gemini-2.5-flash` و`gemini-2.0-flash` عبر `generativelanguage.googleapis.com/v1beta/openai` — والتطبيق يحذف الشرطة المائلة الأخيرة قبل `/chat/completions`)، Pollinations بدون مفتاح (نص `openai-fast` عبر `text.pollinations.ai/v1` — طلب واحد لكل IP مع ~45 ثانية بين الطلبات، وقد يدرّب المزود على المدخلات)، ونموذج مزود مخصص (Base URL + Model + Key) لأي مزود متوافق مع OpenAI مثل Groq وHugging Face Inference. زر «اختبار الاتصال» يعمل مع أي Preset نشط.
+4. **حدود v3 الصادقة:** لا يوجد توليد فيديو/صوت مجاني بدون مفتاح داخل المتصفح — فيديو/صوت Pollinations يحتاجان مفتاحاً مجانياً من enter.pollinations.ai.
+
+## إضافة كروم — Flash يتحكم في المتصفح
+
+صفحة Vercel الثابتة **لا تستطيع** التحكم في المتصفح (فتح يوتيوب، النقر، ملء الحقول). الطريقة الحقيقية هي إضافة كروم في مجلد `extension/` — تعمل في كروم الخاص بك أنت، على التبويبات المفتوحة عندك، فعل واحد موافَق عليه في كل مرة.
+
+**التثبيت:**
+1. افتح `chrome://extensions`
+2. فعّل «Developer mode» (وضع المطوّر) أعلى اليمين
+3. اضغط «Load unpacked» (تحميل إضافة غير مضغوطة) واختر مجلد `extension/`
+4. اضغط أيقونة Flash في شريط الأدوات لفتح اللوحة الجانبية
+
+**ماذا تستطيع:** محادثة مع أي مزود مجاني (نفس إعدادات التطبيق)، والذهاب إلى رابط، والنقر على عنصر بالنص الظاهر عليه، والكتابة في حقل، والتمرير، وقراءة عنوان الصفحة ونصها — كل فعل يعمل فقط عندما تضغط زره أنت، مع زر «اسأل قبل التعديلات» للتأكيد الإضافي. فيها زر «فتح صفحة رفع YouTube Studio» — اختيار ملف الفيديو يتم من نافذة النظام وبيدك أنت، ثم ينقر Flash على خطوات الرفع التالية بموافقتك على كل نقرة.
+
+**ماذا لا تستطيع:** لا تعمل بدون كروم مفتوح، ولا تتحكم في أي متصفح سحابي، ولا تختار ملفات محلية بصمت، ولا تنقر أو تكتب بدون أن تضغط الزر بنفسك.
+
+**الأذونات (الحد الأدنى):** `sidePanel` (اللوحة الجانبية)، `tabs` (معرفة التبويب النشط)، `scripting` (حقن سكربت المحتوى في التبويب النشط عند الحاجة)، `storage` (حفظ الإعدادات محلياً)، `host_permissions` لصفحات http/https (حتى يعمل سكربت المحتوى على الصفحات التي تزورها).
+
 ## Flash مستقل عن Muse ⚡
 
 **Flash يعمل مستقلاً تماماً عن Muse.** إذا نفد التوكن هنا في Muse أو توقف Muse، لا يتوقف Flash — لأن النسخة المنشورة على Vercel لا تستخدم توكن Muse أبداً ولا تتصل بـ Muse أصلاً.
@@ -134,6 +157,29 @@ git push -u origin main
 5. **New name: Flash** everywhere in the app.
 
 **Honest v2 limits:** no real terminal/shell access from a static Vercel page; no live X/Twitter feed; no rendered video/audio — plans + images only.
+
+## v3 — Claude Code UI + free providers
+
+1. **Claude Code in Cursor style UI:** dark theme (#0f0f0f), a sidebar with chats, files and section navigation, a centered chat column with a welcome hero ("You've come to the absolutely right place!") and 6 suggestion chips, and a sticky bottom composer with a + button, mode chips, model/combo picker and an orange (#D97757) send button. The sidebar collapses with the ☰ button, and on mobile it hides behind the menu button.
+2. **Ask before edits:** a toggle in the composer, ON by default and saved in `localStorage`. When on, Flash asks for confirmation before any file creation or overwrite — from the code workspace buttons or from agent-plan steps. It applies only to local files in your browser.
+3. **Free-provider catalog (one-click presets):** local OmniRoute (combos defined in your own OmniRoute config), free OpenRouter (`openrouter/free` + a `:free` model list; fresh-account limits 20 requests/min, 50/day), free Gemini (`gemini-2.5-flash` and `gemini-2.0-flash` via `generativelanguage.googleapis.com/v1beta/openai` — the app strips the trailing slash before `/chat/completions`), keyless Pollinations text (`openai-fast` via `text.pollinations.ai/v1` — one request at a time per IP with ~45s between requests, and the provider may train on prompts), and a custom-provider form (Base URL + Model + Key) for any OpenAI-compatible provider such as Groq and Hugging Face Inference. The "Test connection" button works with whichever preset is active.
+4. **Honest v3 limits:** no keyless in-browser video/audio generation — Pollinations video/audio need a free key from enter.pollinations.ai.
+
+## Chrome extension — Flash controls the browser
+
+A static Vercel page **cannot** control the browser (open YouTube, click buttons, fill fields). The real way is the Chrome extension in the `extension/` folder — it runs in your own Chrome, on tabs open in front of you, one approved action at a time.
+
+**Install:**
+1. Open `chrome://extensions`
+2. Turn ON "Developer mode" (top right)
+3. Click "Load unpacked" and select the `extension/` folder
+4. Click the Flash icon in the toolbar to open the side panel
+
+**What it can do:** chat with any free provider (same settings as the web app), navigate to a URL, click an element by its visible text, type into a field, scroll, and read the page title/text — every action runs only when you click its button, with an "Ask before edits" toggle for extra confirmation. It has an "Open YouTube Studio upload" button — picking the video file opens the OS file picker for YOU to choose the file; afterwards Flash can click through the following upload steps, one approved click at a time.
+
+**What it cannot do:** it does not work without Chrome open, it does not control any cloud browser, it cannot silently pick local files, and it never clicks or types without you pressing the button yourself.
+
+**Permissions (minimal):** `sidePanel` (the side panel UI), `tabs` (find the active tab), `scripting` (inject the content script into the active tab when needed), `storage` (save settings locally), `host_permissions` for http/https pages (so the content script can run on pages you visit).
 
 ## Flash is independent of Muse ⚡
 
